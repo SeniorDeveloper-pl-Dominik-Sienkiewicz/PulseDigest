@@ -95,7 +95,7 @@ what crosses it.
 flowchart LR
     gha["GitHub Actions<br/>digest.yml<br/>Mon and Thu 04:00 UTC"]
     ghapi["GitHub REST API<br/>Search, Releases, Advisories,<br/>openjdk/jdk and<br/>cncf/landscape commits"]
-    open["Keyless feeds and APIs<br/>Hacker News, Reddit,<br/>30 RSS feeds, arXiv,<br/>Hugging Face, Tech Radar,<br/>Bluesky, Mastodon,<br/>AI-lab blogs, confs.tech"]
+    open["Keyless feeds and APIs<br/>Hacker News, Reddit,<br/>29 RSS feeds, arXiv,<br/>Hugging Face, Tech Radar,<br/>Bluesky, Mastodon,<br/>AI-lab blogs, confs.tech"]
     keyed["Keyed APIs<br/>Product Hunt, YouTube<br/>(X wired, switched off)"]
     app["PulseDigest batch<br/>Java 27, Spring Boot 4.2<br/>one run, then exit"]
     openai["OpenAI API<br/>gpt-4o, gpt-4o-mini,<br/>text-embedding-3-small"]
@@ -232,7 +232,7 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest releases of 17 repositories, HIGH and CRITICAL advisories, JEP changes from `openjdk/jdk` commits, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
 | Hacker News | Stories matching 22 keywords with a score of at least 40 | Algolia HN Search API | On |
 | <img src="https://cdn.simpleicons.org/reddit" alt="Reddit" height="16"> Reddit | Top posts of the week in 8 subreddits | REST `/r/{sub}/top.json`, anonymous | On |
-| <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 30 feeds, from InfoQ and the Spring blog to the AWS, Google Cloud and Azure update feeds | HTTP GET, XML parsed with DOCTYPE disabled | On |
+| <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 29 feeds, from InfoQ and the Spring blog to the AWS, Google Cloud and Azure update feeds | HTTP GET, XML parsed with DOCTYPE disabled | On |
 | <img src="https://cdn.simpleicons.org/arxiv" alt="arXiv" height="16"> arXiv | Papers in cs.AI, cs.LG, cs.CR, cs.DC and cs.PL that match the keywords | REST `export.arxiv.org/api/query`, Atom | On |
 | <img src="https://cdn.simpleicons.org/huggingface" alt="Hugging Face" height="16"> Hugging Face | Trending models in 7 pipelines | REST `/api/models` | On |
 | <img src="https://cdn.simpleicons.org/producthunt" alt="Product Hunt" height="16"> Product Hunt | Launches with at least 100 votes in 5 topics | GraphQL API v2, developer token | Only with `PRODUCTHUNT_DEVELOPER_TOKEN`; an empty list otherwise |

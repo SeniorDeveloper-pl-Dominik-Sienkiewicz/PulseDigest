@@ -551,8 +551,10 @@ report:
         url: "https://feeds.dzone.com/java"
       - name: "DZone AI"
         url: "https://feeds.dzone.com/ai-ml"
+      # The site's own /feed redirects from HTTPS to plain-HTTP FeedBurner, a downgrade the HTTP client
+      # refuses, so every edition logged an empty feed. The HTTPS FeedBurner address serves it directly.
       - name: "Niebezpiecznik"
-        url: "https://niebezpiecznik.pl/feed"
+        url: "https://feeds.feedburner.com/niebezpiecznik"
       - name: "Sekurak"
         url: "https://sekurak.pl/feed"
       - name: "JVM Bloggers"
@@ -563,8 +565,6 @@ report:
         url: "https://tldr.tech/rss/tech"
       - name: "Pragmatic Engineer"
         url: "https://newsletter.pragmaticengineer.com/feed"
-      - name: "Quastor"
-        url: "https://blog.quastor.org/feed"
       # ── Oficjalne changelogi (Tier 1) ─────────────────────────────────────
       - name: "OpenAI News"
         url: "https://openai.com/news/rss.xml"
@@ -575,8 +575,10 @@ report:
       - name: "JetBrains Blog"
         url: "https://blog.jetbrains.com/feed/"
       # ── Newslettery AI (Tier 2 rozszerzony) ───────────────────────────────
+      # Substack answers hosted runners with a Cloudflare 403; the author's own site carries the same
+      # issues.
       - name: "Import AI"
-        url: "https://importai.substack.com/feed"
+        url: "https://jack-clark.net/feed/"
       - name: "Simon Willison"
         url: "https://simonwillison.net/atom/everything/"
       - name: "Latent Space"
@@ -684,7 +686,7 @@ report:
       - "vllm-project/vllm"
       - "ggml-org/llama.cpp"
       - "BerriAI/litellm"
-      - "anthropics/anthropic-java"
+      - "anthropics/anthropic-sdk-java"
       - "kubernetes/kubernetes"
       - "hashicorp/terraform"
       - "docker/compose"
@@ -756,7 +758,7 @@ report:
     base-url: https://raw.githubusercontent.com
     # Radar wychodzi ~dwa razy w roku, więc ten sam tom czyta się miesiącami. `lookback-months`
     # stało tu do 2026-10-18 i nie czytał go żaden kod — adapter nigdy nie filtrował po dacie (N57).
-    data-path: /setchy/thoughtworks-tech-radar-volumes/main/volumes/json/Thoughtworks%20Technology%20Radar%20Volume%2034%20(Apr%202026).json
+    data-path: /setchy/thoughtworks-tech-radar-volumes/main/volumes/json/Thoughtworks%20Technology%20Radar%20Volume%2035%20(Nov%202026).json
 
   conference-talks:
     base-url: https://www.googleapis.com/youtube/v3/search
