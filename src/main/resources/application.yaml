@@ -519,7 +519,7 @@ report:
     lookback-hours: 104        # pokrywa max gap czw->pn (96h) + margines; było 24 (zahardkodowane w adapterze)
 
   github-api:
-    # One token for every api.github.com source (Search, Releases, Advisories, JEP, CNCF): they share
+    # One token for every api.github.com source (Search, Releases, Advisories, CNCF): they share
     # one rate limit. Blank = unauthenticated, 60 requests/h per IP — too few for ~21 requests a run
     # on a hosted runner whose IP other tenants share. CI maps it from the automatic GITHUB_TOKEN.
     token: "${GITHUB_API_TOKEN:}"
@@ -737,11 +737,15 @@ report:
       - actions
 
   open-jdk:
-    base-url: https://api.github.com/repos/openjdk/jdk/commits
+    # JEP status lives in the JDK Bug System (anonymous REST search), not in openjdk/jdk commits:
+    # a commit names the JEP but never its status, so the commit-based source found nothing in any
+    # edition up to 2026-11-26. "Delivered" is the resolution JBS sets when a JEP closes.
+    base-url: https://bugs.openjdk.org
     lookback-days: 10          # >= 5d gwarantuje brak utraty ruchu JEP w cyklu pn/czw
     relevant-statuses:
       - Candidate
       - Proposed to Target
+      - Targeted
       - Integrated
       - Delivered
 

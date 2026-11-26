@@ -94,8 +94,8 @@ what crosses it.
 ```mermaid
 flowchart LR
     gha["GitHub Actions<br/>digest.yml<br/>Mon and Thu 04:00 UTC"]
-    ghapi["GitHub REST API<br/>Search, Releases, Advisories,<br/>openjdk/jdk and<br/>cncf/landscape commits"]
-    open["Keyless feeds and APIs<br/>Hacker News, Reddit,<br/>29 RSS feeds, arXiv,<br/>Hugging Face, Tech Radar,<br/>Bluesky, Mastodon,<br/>AI-lab blogs, confs.tech"]
+    ghapi["GitHub REST API<br/>Search, Releases, Advisories,<br/>cncf/landscape commits"]
+    open["Keyless feeds and APIs<br/>Hacker News, Reddit,<br/>29 RSS feeds, arXiv,<br/>Hugging Face, Tech Radar,<br/>Bluesky, Mastodon,<br/>AI-lab blogs, confs.tech,<br/>JDK Bug System"]
     keyed["Keyed APIs<br/>Product Hunt, YouTube<br/>(X wired, switched off)"]
     app["PulseDigest batch<br/>Java 27, Spring Boot 4.2<br/>one run, then exit"]
     openai["OpenAI API<br/>gpt-4o, gpt-4o-mini,<br/>text-embedding-3-small"]
@@ -229,7 +229,8 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Edge Functions | The feedback receiver: records 👍/👎/zapisz clicks in `feedback` | HTTPS GET signed with HMAC ([`receiver/`](receiver/README.md)) | Deployed separately; no vote links while `FEEDBACK_RECEIVER_URL` is blank |
 | <img src="https://cdn.simpleicons.org/resend/000000/ffffff" alt="Resend" height="16"> Resend | The digest, failure and quota alerts, the quarterly `--retrospective`; the workflows' failure and watchdog emails | REST `POST /emails` | On |
 | <img src="https://cdn.simpleicons.org/githubpages/222222/ffffff" alt="GitHub Pages" height="16"> GitHub Pages | Public archive of the editions with an Atom feed | `actions/deploy-pages` in the `archive` job | On, after each scheduled or manual digest that succeeds |
-| <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest releases of 17 repositories, HIGH and CRITICAL advisories, JEP changes from `openjdk/jdk` commits, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
+| <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest releases of 17 repositories, HIGH and CRITICAL advisories, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
+| <img src="https://cdn.simpleicons.org/openjdk" alt="OpenJDK" height="16"> OpenJDK JDK Bug System | JEP status changes: Candidate, Proposed to Target, Targeted, Integrated, Delivered | REST `bugs.openjdk.org/rest/api/2/search`, anonymous | On |
 | Hacker News | Stories matching 22 keywords with a score of at least 40 | Algolia HN Search API | On |
 | <img src="https://cdn.simpleicons.org/reddit" alt="Reddit" height="16"> Reddit | Top posts of the week in 8 subreddits | REST `/r/{sub}/top.json`, anonymous | On |
 | <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 29 feeds, from InfoQ and the Spring blog to the AWS, Google Cloud and Azure update feeds | HTTP GET, XML parsed with DOCTYPE disabled | On |

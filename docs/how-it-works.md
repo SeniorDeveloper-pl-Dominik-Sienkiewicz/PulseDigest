@@ -146,7 +146,7 @@ in [`application.yaml`](../src/main/resources/application.yaml), with the tunabl
 | Hugging Face Hub    | Public model API sorted by trending score, filtered to relevant pipelines | Likes-or-downloads floor |
 | Product Hunt        | GraphQL posts ordered by votes across AI, developer-tool, productivity, open-source and tech topics | Vote floor. Without a token the adapter returns an empty list instead of crashing |
 | GitHub Advisories   | Public advisories, high severity and above, in stack-relevant ecosystems | Feeds the `INCIDENT` badge. Off-stack advisories are LLM-scored low (long tail) and the source weight is demoted to a background topic |
-| OpenJDK JEP         | Commits on `openjdk/jdk`, parsing JEP IDs and status changes (Candidate, Proposed to Target, Integrated, Delivered) | Deduplicated by JEP number |
+| OpenJDK JEP         | JDK Bug System search for JEPs updated in the window, read from each JEP's changelog (Candidate, Proposed to Target, Targeted, Integrated; Delivered from the closing resolution) | Deduplicated by JEP number |
 | CNCF Landscape      | Commits on `cncf/landscape` touching `landscape.yml` (sandbox, incubating, graduated, archived) | Status-change detection |
 | Tech Radar          | Thoughtworks Technology Radar. Rings: Adopt, Trial, Assess, Hold | Published roughly twice a year, so the same volume is read for months; pre-LLM intake capped as a background source |
 | YouTube Conferences | YouTube Data API search across a few conference channels | API key optional; sorted by recency, pre-LLM intake capped as a background source |
