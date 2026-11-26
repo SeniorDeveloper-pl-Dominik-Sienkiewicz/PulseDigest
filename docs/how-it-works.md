@@ -138,7 +138,7 @@ in [`application.yaml`](../src/main/resources/application.yaml), with the tunabl
 |---------------------|-------------------------------------------------------------------------------------|---------------------------------------------|
 | Twitter/X           | CV-curated accounts in batches, plus topic queries | A per-run call budget hard-caps spend; authority accounts bypass the keyword filter, others require a relevance match. A server-side `min_faves` floor trims low-engagement noise before it consumes read quota — the operator is tier-dependent, and a tier that rejects it fails the source gracefully |
 | Hacker News         | Algolia search with a `created_at_i` cutoff and a keyword query | Score floor applied before intake |
-| GitHub              | Repository search by recent push | Sorted by stars |
+| GitHub              | Repository search for one topic, limited to repositories created inside the lookback window | Star floor in the query; sorted by stars |
 | RSS                 | Feeds across core dev, security, official changelogs, AI newsletters, community, the PL ecosystem, cloud and the JVM | Filtered on `pubDate` / `updated`, capped per feed |
 | Reddit              | Top posts of the day across curated subreddits | Score floor applied before intake |
 | arXiv               | Selected CS categories plus a keyword filter | |

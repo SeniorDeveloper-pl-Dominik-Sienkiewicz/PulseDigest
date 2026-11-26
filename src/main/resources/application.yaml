@@ -525,7 +525,13 @@ report:
     token: "${GITHUB_API_TOKEN:}"
 
   github:
-    query: "(topic:ai OR topic:machine-learning OR topic:llm)"
+    # GitHub applies OR to free text only, never to qualifiers: the previous
+    # "(topic:ai OR topic:machine-learning OR topic:llm)" returned zero repositories in every edition
+    # up to 2026-11-26. One topic per query; the adapter appends `created:>=` for the lookback window,
+    # so only new repositories that already gathered stars compete. Measured on 2026-11-26 over five
+    # days: `stars:>=50` gave 15 hits whose lower half were star-farmed lure repositories, while
+    # `stars:>=100` gave the 4 that looked like real projects.
+    query: "topic:llm stars:>=100"
     limit: 8
     lookback-days: 5           # pokrywa max gap czw->pn (4 dni) + margines; było 1 (zahardkodowane)
 

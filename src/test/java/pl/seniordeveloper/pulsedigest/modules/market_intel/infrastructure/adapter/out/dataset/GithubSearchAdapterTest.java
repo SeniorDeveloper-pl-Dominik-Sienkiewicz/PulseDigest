@@ -8,12 +8,17 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubApiProp
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubProperties;
 
 import org.mockito.ArgumentCaptor;
+import org.yaml.snakeyaml.Yaml;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -61,9 +66,56 @@ class GithubSearchAdapterTest {
     }
 
     @Test
-    @SuppressWarnings({"rawtypes", "unchecked"})
     void fetchTrendingReposUsesConfiguredLookbackWindow() throws Exception {
-        GithubProperties props = new GithubProperties("language:java", 3, 4);
+        URI uri = searchUri(new GithubProperties("language:java", 3, 4));
+
+        // The date must use the configured 4-day window, not the old hardcoded 1 day.
+        // UTC, like the adapter: with the default zone this assertion is a day out — and therefore
+        // red — for every run between local midnight and UTC midnight.
+        String expectedDate = LocalDate.now(ZoneOffset.UTC).minusDays(4).toString();
+        assertThat(uri.toString()).contains(expectedDate);
+    }
+
+    /**
+     * Given a 4-day window, when the adapter searches, then only repositories created inside it
+     * compete. With {@code pushed:>=} and sort-by-stars every edition got the same long-established
+     * repositories, because any large repository is pushed to every day.
+     */
+    @Test
+    void fetchTrendingReposAsksOnlyForRepositoriesCreatedInsideTheWindow() throws Exception {
+        URI uri = searchUri(new GithubProperties("topic:llm stars:>=100", 3, 4));
+
+        String expectedDate = LocalDate.now(ZoneOffset.UTC).minusDays(4).toString();
+        assertThat(uri.getQuery())
+                .contains("q=topic:llm stars:>=100 created:>=" + expectedDate)
+                .doesNotContain("pushed:");
+    }
+
+    /**
+     * GitHub applies AND/OR/NOT to free-text terms only. {@code (topic:ai OR topic:llm)} returns
+     * zero results with HTTP 200, and without the parentheses the API answers 422, so a query of
+     * that shape silences the source in every edition while no failure path reports it.
+     */
+    @Test
+    void configuredQueryAppliesNoLogicalOperatorToQualifiers() {
+        assertThat(configuredQuery())
+                .doesNotContainPattern("[\\w-]+:\\S+\\s+(OR|AND|NOT)\\s+\\(?[\\w-]+:");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String configuredQuery() {
+        try (InputStream yaml = GithubSearchAdapterTest.class.getResourceAsStream("/application.yaml")) {
+            Map<String, Object> root = new Yaml().load(yaml);
+            Map<String, Object> report = (Map<String, Object>) root.get("report");
+            Map<String, Object> github = (Map<String, Object>) report.get("github");
+            return (String) github.get("query");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static URI searchUri(GithubProperties props) throws Exception {
         GithubSearchAdapter adapter = new GithubSearchAdapter(new ObjectMapper(), props, new GithubApiProperties(""));
         Field propsField = GithubSearchAdapter.class.getDeclaredField("props");
         propsField.setAccessible(true);
@@ -82,12 +134,7 @@ class GithubSearchAdapterTest {
         restClientField.set(adapter, restClient);
 
         adapter.fetchTrendingRepos();
-
-        // `pushed:>=<date>` must use the configured 4-day window, not the old hardcoded 1 day.
-        // UTC, like the adapter: with the default zone this assertion is a day out — and therefore
-        // red — for every run between local midnight and UTC midnight.
-        String expectedDate = LocalDate.now(ZoneOffset.UTC).minusDays(4).toString();
-        assertThat(uriCaptor.getValue().toString()).contains(expectedDate);
+        return uriCaptor.getValue();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

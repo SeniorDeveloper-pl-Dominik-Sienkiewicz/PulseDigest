@@ -146,9 +146,9 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `hacker-news.min-score`        | `40`                     | Minimum HN points                                  |
 | `hacker-news.limit`            | `15`                     | Max HN items                                       |
 | `hacker-news.lookback-hours`   | `104`                    | HN post age window                                 |
-| `github.query`                 | `(topic:ai OR topic:machine-learning OR topic:llm)` | GitHub search query              |
+| `github.query`                 | `topic:llm stars:>=100`  | GitHub search query; qualifiers only, since GitHub applies `OR` to free text, never to qualifiers |
 | `github.limit`                 | `8`                      | Max GitHub repos                                   |
-| `github.lookback-days`         | `5`                      | GitHub `pushed:>=` window                          |
+| `github.lookback-days`         | `5`                      | GitHub `created:>=` window                         |
 | `github-api.token`             | `${GITHUB_API_TOKEN:}`  | Bearer token sent by every api.github.com source (Search, Releases, Advisories, JEP, CNCF); blank = unauthenticated, 60 requests/h per IP. CI maps it from the automatic `GITHUB_TOKEN` |
 | `rss.limit`                    | `10`                     | Max items per RSS feed                             |
 | `rss.lookback-hours`           | `104`                    | RSS item age window                                |

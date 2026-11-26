@@ -51,8 +51,10 @@ public class GithubSearchAdapter {
         }
 
         int lookbackDays = props.lookbackDays() > 0 ? props.lookbackDays() : 1;
-        String pushedSince = LocalDate.now(ZoneOffset.UTC).minusDays(lookbackDays).toString();
-        String query = props.query() + " pushed:>=" + pushedSince;
+        String createdSince = LocalDate.now(ZoneOffset.UTC).minusDays(lookbackDays).toString();
+        // `pushed:>=` admits every established repository, since all of them are pushed to daily;
+        // sorted by stars, that returned the same handful in every edition.
+        String query = props.query() + " created:>=" + createdSince;
         log.info("Przeszukuję GitHub: {}", query);
         int limit = props.limit() > 0 ? props.limit() : 5;
 
