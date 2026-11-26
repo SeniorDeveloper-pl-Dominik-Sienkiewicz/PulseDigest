@@ -17,8 +17,9 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RssProperties
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -79,8 +80,10 @@ public class RssFeedAdapter {
     private List<RssItem> fetchFeed(String url, String feedName, int limit)
             throws ParserConfigurationException, SAXException, IOException {
         // HTTP errors propagate; caller aggregates per-feed failures.
-        String xml = restClient.get().uri(url).retrieve().body(String.class);
-        if (xml == null || xml.isBlank()) {
+        // Bytes, not text: the XML parser honours the byte-order mark and the declared encoding,
+        // whereas text decoding falls back to ISO-8859-1 whenever Content-Type names no charset.
+        byte[] xml = restClient.get().uri(url).retrieve().body(byte[].class);
+        if (xml == null || new String(xml, StandardCharsets.UTF_8).isBlank()) {
             log.warn("Pusty feed: {}", feedName);
             return List.of();
         }
@@ -89,7 +92,7 @@ public class RssFeedAdapter {
         return items;
     }
 
-    private List<RssItem> parseXml(String xml, String feedName, int limit)
+    private List<RssItem> parseXml(byte[] xml, String feedName, int limit)
             throws ParserConfigurationException, SAXException, IOException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         // XXE prevention
@@ -99,7 +102,7 @@ public class RssFeedAdapter {
         factory.setExpandEntityReferences(false);
 
         DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc = builder.parse(new InputSource(new StringReader(xml)));
+        Document doc = builder.parse(new InputSource(new ByteArrayInputStream(xml)));
         doc.getDocumentElement().normalize();
 
         // Try RSS <item>, fall back to Atom <entry>
