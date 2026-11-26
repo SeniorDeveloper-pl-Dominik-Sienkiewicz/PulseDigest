@@ -231,7 +231,7 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/githubpages/222222/ffffff" alt="GitHub Pages" height="16"> GitHub Pages | Public archive of the editions with an Atom feed | `actions/deploy-pages` in the `archive` job | On, after each scheduled or manual digest that succeeds |
 | <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest releases of 17 repositories, HIGH and CRITICAL advisories, JEP changes from `openjdk/jdk` commits, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
 | Hacker News | Stories matching 22 keywords with a score of at least 40 | Algolia HN Search API | On |
-| <img src="https://cdn.simpleicons.org/reddit" alt="Reddit" height="16"> Reddit | Top posts of the day in 8 subreddits | REST `/r/{sub}/top.json`, anonymous | On |
+| <img src="https://cdn.simpleicons.org/reddit" alt="Reddit" height="16"> Reddit | Top posts of the week in 8 subreddits | REST `/r/{sub}/top.json`, anonymous | On |
 | <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 30 feeds, from InfoQ and the Spring blog to the AWS, Google Cloud and Azure update feeds | HTTP GET, XML parsed with DOCTYPE disabled | On |
 | <img src="https://cdn.simpleicons.org/arxiv" alt="arXiv" height="16"> arXiv | Papers in cs.AI, cs.LG, cs.CR, cs.DC and cs.PL that match the keywords | REST `export.arxiv.org/api/query`, Atom | On |
 | <img src="https://cdn.simpleicons.org/huggingface" alt="Hugging Face" height="16"> Hugging Face | Trending models in 7 pipelines | REST `/api/models` | On |

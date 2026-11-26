@@ -140,7 +140,7 @@ in [`application.yaml`](../src/main/resources/application.yaml), with the tunabl
 | Hacker News         | Algolia search with a `created_at_i` cutoff and a keyword query | Score floor applied before intake |
 | GitHub              | Repository search for one topic, limited to repositories created inside the lookback window | Star floor in the query; sorted by stars |
 | RSS                 | Feeds across core dev, security, official changelogs, AI newsletters, community, the PL ecosystem, cloud and the JVM | Filtered on `pubDate` / `updated`, capped per feed |
-| Reddit              | Top posts of the day across curated subreddits | Score floor applied before intake |
+| Reddit              | Top posts of the week across curated subreddits | Score floor applied before intake |
 | arXiv               | Selected CS categories plus a keyword filter | |
 | GitHub Releases     | A roster of monitored repositories | Latest release per repository only |
 | Hugging Face Hub    | Public model API sorted by trending score, filtered to relevant pipelines | Likes-or-downloads floor |

@@ -66,7 +66,8 @@ public class RedditSearchAdapter {
     private List<RedditPost> fetchSubreddit(String subreddit, int limit, int minScore) {
         // HTTP errors propagate; caller aggregates per-subreddit failures.
         String json = restClient.get()
-                .uri("/r/{sub}/top.json?t=day&limit={limit}", subreddit, limit)
+                // Editions are 72–96 h apart; Reddit has no window between a day and a week.
+                .uri("/r/{sub}/top.json?t=week&limit={limit}", subreddit, limit)
                 .retrieve()
                 .body(String.class);
 
