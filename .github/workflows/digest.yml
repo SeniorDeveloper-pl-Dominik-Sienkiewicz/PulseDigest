@@ -474,6 +474,10 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           PRODUCTHUNT_DEVELOPER_TOKEN: ${{ secrets.PRODUCTHUNT_DEVELOPER_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          # Optional: Reddit answers anonymous requests from runners with 403, so without these two
+          # the Reddit source stays FAILED.
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
           # Every api.github.com source shares one rate limit: unauthenticated it is 60/h per IP, on a
           # runner whose IP other tenants share, which surfaced as the "GitHub API (token)" banner. The
           # automatic token needs no secret and lifts it to 1,000/h per repository.

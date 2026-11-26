@@ -16,6 +16,7 @@ The keys currently accepting `${ENV}`:
 2026-10-18, a namespace left over from a Spring AI starter that was removed — the environment
 variable itself never changed) · `TWITTER_BEARER_TOKEN` · `RESEND_API_KEY` · `DIGEST_FROM_EMAIL` ·
 `DIGEST_TO_EMAIL` · `PRODUCTHUNT_DEVELOPER_TOKEN` · `YOUTUBE_API_KEY` · `GITHUB_API_TOKEN` ·
+`REDDIT_CLIENT_ID` · `REDDIT_CLIENT_SECRET` ·
 `FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · plus the three Supabase datasource
 keys (`SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, `SUPABASE_DB_PASSWORD`).
 
@@ -154,6 +155,8 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `rss.lookback-hours`           | `104`                    | RSS item age window                                |
 | `reddit.min-score`             | `30`                     | Minimum Reddit upvotes                             |
 | `reddit.limit`                 | `15`                     | Max posts per subreddit                            |
+| `reddit.client-id`             | `${REDDIT_CLIENT_ID:}`   | Client id of a Reddit "script" app; with `client-secret` set, posts are read through app-only OAuth from `oauth.reddit.com`. Blank = anonymous, which Reddit refuses from hosted runners |
+| `reddit.client-secret`         | `${REDDIT_CLIENT_SECRET:}` | Secret of that app                               |
 | `social.limit`                 | `15`                     | Max social posts (Bluesky + Mastodon, after the floors) |
 | `social.max-per-account`       | `3`                      | Max slots one account may win — see K6 below       |
 | `social.bluesky.min-likes`     | `5`                      | Min likes for a Bluesky post                       |

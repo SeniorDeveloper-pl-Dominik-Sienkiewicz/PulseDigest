@@ -29,7 +29,7 @@ class RedditSearchAdapterIT {
         wireMock.start();
 
         RedditProperties reddit =
-                new RedditProperties(List.of("java"), 5, 10);
+                new RedditProperties(List.of("java"), 5, 10, "", "");
         adapter = new RedditSearchAdapter(new ObjectMapper(), reddit);
         RestClient testClient = RestClient.builder()
                 .baseUrl("http://localhost:" + wireMock.port())

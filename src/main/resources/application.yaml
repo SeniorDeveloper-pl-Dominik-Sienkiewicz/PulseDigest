@@ -614,6 +614,11 @@ report:
         url: "https://www.cncf.io/blog/feed/"
 
   reddit:
+    # Optional credentials of a Reddit "script" app (reddit.com/prefs/apps). Blank = anonymous .json,
+    # which Reddit answers with 403 on hosted runners (every edition from at least 2026-10-29), so in
+    # CI the source only works with both set.
+    client-id: "${REDDIT_CLIENT_ID:}"
+    client-secret: "${REDDIT_CLIENT_SECRET:}"
     limit: 15
     min-score: 30              # było 20 — wyższy próg jakości (mniej szumu)
     subreddits:
