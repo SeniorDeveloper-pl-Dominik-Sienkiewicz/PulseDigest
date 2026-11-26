@@ -27,8 +27,17 @@ public record SocialProperties(
         @Min(1) int limit,
         @Min(1) int maxPerAccount,
         @NotNull @Valid Bluesky bluesky,
-        @NotNull @Valid Mastodon mastodon
+        @NotNull @Valid Mastodon mastodon,
+        List<@NotBlank String> excludedAuthors
 ) {
+
+    /**
+     * @param excludedAuthors accounts whose posts never enter the digest however they arrive, for
+     *                        example automated feeds reposted by a followed handle
+     */
+    public SocialProperties {
+        excludedAuthors = excludedAuthors != null ? List.copyOf(excludedAuthors) : List.of();
+    }
 
     /** Bluesky AppView (public): author feeds for the configured handles. */
     public record Bluesky(@NotBlank String baseUrl, @Min(0) int minLikes, List<@NotBlank String> handles) {

@@ -647,6 +647,10 @@ report:
   social:
     limit: 15
     max-per-account: 3
+    # Author feeds carry reposts under the original author, so an automated account a followed
+    # handle reposts gets in; the JEP tracker did on 2026-11-26, and JEPs now come from JBS directly.
+    excluded-authors:
+      - jeptracker.bsky.social
     bluesky:
       base-url: https://public.api.bsky.app
       min-likes: 5
@@ -704,6 +708,18 @@ report:
     limit: 30
     min-likes: 3
     min-downloads: 50
+    # Community re-uploads of someone else's model: quantizations, format conversions and
+    # safety-stripped copies. They trend on the original's name and add nothing for the reader;
+    # self-critique flagged them as off-topic. Matched case-insensitively inside the model id.
+    excluded-name-markers:
+      - gguf
+      - quantized
+      - uncensored
+      - abliterated
+      - awq
+      - gptq
+      - exl2
+      - mlx
     relevant-pipelines:
       - text-generation
       - text-to-image

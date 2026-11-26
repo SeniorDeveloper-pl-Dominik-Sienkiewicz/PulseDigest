@@ -55,7 +55,8 @@ class HuggingFaceTrendingAdapterTest {
                         30,
                         10,
                         1000,
-                        List.of("text-generation", "automatic-speech-recognition")
+                        List.of("text-generation", "automatic-speech-recognition"),
+                        List.of("gguf", "quantized", "uncensored")
                 );
         adapter = new HuggingFaceTrendingAdapter(props, new ObjectMapper());
     }
@@ -105,5 +106,26 @@ class HuggingFaceTrendingAdapterTest {
         List<HuggingFaceModel> models = adapter.parseModels(json);
 
         assertThat(models).hasSize(1);
+    }
+
+    /**
+     * Given a trending re-upload of someone else's model, when its name marks a quantization, a
+     * format conversion or a safety-stripped copy, then it stays out: self-critique flagged exactly
+     * these (for example a "Qwen-Image-2.1-Uncensored-Omni-Quantized" community copy).
+     */
+    @Test
+    void skipsCommunityReuploadsMarkedInTheModelName() {
+        String json = """
+                [
+                  {"modelId": "someone/Qwen-Image-2.1-Uncensored-Omni-Quantized", "pipeline_tag": "text-generation",
+                   "likes": 500, "downloads": 90000},
+                  {"modelId": "bartowski/Llama-4-GGUF", "pipeline_tag": "text-generation",
+                   "likes": 500, "downloads": 90000},
+                  {"modelId": "meta-llama/Llama-4", "pipeline_tag": "text-generation",
+                   "likes": 500, "downloads": 90000}
+                ]
+                """;
+
+        assertThat(adapter.parseModels(json)).extracting(HuggingFaceModel::id).containsExactly("meta-llama/Llama-4");
     }
 }

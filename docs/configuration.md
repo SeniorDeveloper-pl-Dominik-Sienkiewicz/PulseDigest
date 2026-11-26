@@ -159,6 +159,7 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `reddit.client-secret`         | `${REDDIT_CLIENT_SECRET:}` | Secret of that app                               |
 | `social.limit`                 | `15`                     | Max social posts (Bluesky + Mastodon, after the floors) |
 | `social.max-per-account`       | `3`                      | Max slots one account may win — see K6 below       |
+| `social.excluded-authors`      | `[jeptracker.bsky.social]` | Accounts never taken, however they arrive (reposts carry the original author) |
 | `social.bluesky.min-likes`     | `5`                      | Min likes for a Bluesky post                       |
 | `social.bluesky.handles`       | (list)                   | Bluesky handles to pull author-feeds from          |
 | `social.mastodon.instance-url` | `https://fosstodon.org`  | Mastodon instance for hashtag timelines            |
@@ -166,10 +167,11 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `social.mastodon.hashtags`     | `[java, quarkus, ...]`   | Mastodon hashtags to follow                        |
 | `arxiv.max-results`            | `20`                     | Max arXiv papers                                   |
 | `arxiv.lookback-hours`         | `104`                    | arXiv paper age window                             |
-| `github-releases.lookback-hours` | `104`                  | GitHub Releases age window                         |
+| `github-releases.lookback-hours` | `104`                  | GitHub Releases age window. Patch releases (x.y.z, z > 0) are skipped unless the notes mention a CVE, GHSA or security fix |
 | `hugging-face.limit`           | `30`                     | Max HF trending models per fetch                   |
 | `hugging-face.min-likes`       | `3`                      | Min HF likes (OR `min-downloads` to qualify)       |
 | `hugging-face.min-downloads`   | `50`                     | Min HF downloads (OR `min-likes` to qualify)       |
+| `hugging-face.excluded-name-markers` | `[gguf, quantized, uncensored, ...]` | Model-id fragments marking a community re-upload; such models are skipped |
 | `product-hunt.min-votes`       | `100`                    | Min Product Hunt upvotes                           |
 | `product-hunt.lookback-hours`  | `104`                    | Product Hunt launch age window                     |
 | `security-advisories.lookback-hours` | `104`              | Security Advisory age window                       |

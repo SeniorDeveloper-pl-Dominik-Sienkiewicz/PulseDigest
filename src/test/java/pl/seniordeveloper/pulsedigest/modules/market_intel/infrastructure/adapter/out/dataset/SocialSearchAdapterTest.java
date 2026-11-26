@@ -25,7 +25,8 @@ class SocialSearchAdapterTest {
     private SocialSearchAdapter adapter(int limit, int blueskyFloor, int mastodonFloor, int maxPerAccount) {
         SocialProperties props = new SocialProperties(limit, maxPerAccount,
                 new SocialProperties.Bluesky("http://x", blueskyFloor, List.of()),
-                new SocialProperties.Mastodon("http://x", mastodonFloor, List.of()));
+                new SocialProperties.Mastodon("http://x", mastodonFloor, List.of()),
+                List.of("jeptracker.bsky.social"));
         return new SocialSearchAdapter(bluesky, mastodon, props);
     }
 
@@ -96,5 +97,22 @@ class SocialSearchAdapterTest {
         assertThatThrownBy(adapter::fetchSocialPosts)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Both social networks failed");
+    }
+
+    /**
+     * Given an excluded automated account, when a followed handle reposts it, then the post stays
+     * out: the author feed carries reposts under the original author, which is how a JEP-tracking
+     * bot reached the edition of 2026-11-26.
+     */
+    @Test
+    void excludedAuthorsNeverEnterTheDigest() {
+        when(bluesky.fetchPosts(anyInt())).thenReturn(List.of(
+                new SocialPost("Bluesky", "jeptracker.bsky.social", "JEP 543 updated", "u1", 40),
+                new SocialPost("Bluesky", "nipafx.dev", "about the JVM", "u2", 7)));
+        when(mastodon.fetchPosts(anyInt())).thenReturn(List.of());
+
+        List<SocialPost> result = adapter(10, 5, 1, 3).fetchSocialPosts();
+
+        assertThat(result).extracting(SocialPost::author).containsExactly("nipafx.dev");
     }
 }

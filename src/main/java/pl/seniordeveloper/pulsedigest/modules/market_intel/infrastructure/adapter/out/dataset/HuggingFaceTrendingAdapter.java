@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Optional;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -80,7 +81,7 @@ public class HuggingFaceTrendingAdapter {
 
     private Optional<HuggingFaceModel> parseNode(JsonNode node, Set<String> relevantPipelines) {
         String id = node.path("modelId").asText(node.path("id").asText(""));
-        if (id.isBlank()) {
+        if (id.isBlank() || isReupload(id)) {
             return Optional.empty();
         }
         String pipelineTag = node.path("pipeline_tag").asText("");
@@ -96,6 +97,12 @@ public class HuggingFaceTrendingAdapter {
         String author = id.contains("/") ? id.substring(0, id.indexOf('/')) : "";
         String url = "https://huggingface.co/" + id;
         return Optional.of(new HuggingFaceModel(id, author, downloads, likes, lastModified, pipelineTag, url));
+    }
+
+    private boolean isReupload(String modelId) {
+        String name = modelId.toLowerCase(Locale.ROOT);
+        return properties.excludedNameMarkers().stream()
+                .anyMatch(marker -> name.contains(marker.toLowerCase(Locale.ROOT)));
     }
 
     private LocalDateTime parseTimestamp(String raw) {

@@ -103,4 +103,32 @@ class GithubReleasesAdapterTest {
         List<SoftwareRelease> releases = adapter.parseReleases("NOT JSON", "test/repo", 0);
         assertThat(releases).isEmpty();
     }
+
+    /**
+     * Given patch releases, when they carry no security fix, then they stay out: a patch is bug
+     * fixes and stability work, which self-critique flagged in nearly every edition (Quarkus 4.0.1,
+     * Kubernetes v1.37.3). A patch that fixes a vulnerability still comes through.
+     */
+    @Test
+    void skipsPatchReleasesUnlessTheyFixAVulnerability() {
+        assertThat(adapter.parseReleases(release("v1.37.3", "Bug fixes and stability improvements."), "k/k", 0))
+                .isEmpty();
+        assertThat(adapter.parseReleases(release("jdk-25.0.1", "Assorted fixes."), "oracle/graal", 0))
+                .isEmpty();
+        assertThat(adapter.parseReleases(release("4.0.1", "Fixes CVE-2026-12345 in the HTTP layer."), "q/q", 0))
+                .extracting(SoftwareRelease::version).containsExactly("4.0.1");
+        assertThat(adapter.parseReleases(release("v3.6.0", "New features."), "s/s", 0))
+                .extracting(SoftwareRelease::version).containsExactly("v3.6.0");
+        assertThat(adapter.parseReleases(release("b7123", "Build."), "ggml-org/llama.cpp", 0))
+                .extracting(SoftwareRelease::version).containsExactly("b7123");
+    }
+
+    private static String release(String tag, String body) {
+        return """
+                [{"tag_name":"%s","name":"%s",
+                  "html_url":"https://github.com/test/repo/releases/tag/%s",
+                  "body":"%s","published_at":"2099-05-01T08:00:00Z",
+                  "prerelease":false,"draft":false}]
+                """.formatted(tag, tag, tag, body);
+    }
 }
