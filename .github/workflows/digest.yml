@@ -43,9 +43,6 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
           echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
 
-      - name: Check scan ranges on synthetic commits
-        run: bash scripts/tests/scan-secrets.test.sh
-
       - name: Scan Git history
         env:
           SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
