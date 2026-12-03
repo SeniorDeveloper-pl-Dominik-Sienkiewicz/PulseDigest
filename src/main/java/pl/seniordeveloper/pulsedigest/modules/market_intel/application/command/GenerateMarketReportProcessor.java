@@ -24,6 +24,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.Sa
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReportHistoryPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SourceFloorPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ApiAccounts;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ProfileEvidence;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReaderProfile;
@@ -156,7 +157,7 @@ public class GenerateMarketReportProcessor {
             if (research.isEmpty()) {
                 log.warn("[{}] All data sources returned empty results — skipping synthesis", jobId);
                 jobTracker.track(job.error("All data sources returned empty results"));
-                sendFailureNotification(jobId, research, null,
+                sendFailureNotification(jobId, edition, research, null,
                         SourceBreadth.shortfallDetail(research, "Pusty wynik", active, attempted));
                 return;
             }
@@ -172,7 +173,7 @@ public class GenerateMarketReportProcessor {
                         jobId, active, attempted, floor);
                 jobTracker.track(job.error("Only " + active + " of " + attempted
                         + " sources returned anything, below the floor of " + floor));
-                sendFailureNotification(jobId, research, null, SourceBreadth.shortfallDetail(research,
+                sendFailureNotification(jobId, edition, research, null, SourceBreadth.shortfallDetail(research,
                         "Zbyt wąskie wydanie (próg: %d aktywnych źródeł)".formatted(floor),
                         active, attempted));
                 return;
@@ -190,7 +191,7 @@ public class GenerateMarketReportProcessor {
                         jobId, contributing, sourceFloorPolicy.minContributingSections());
                 jobTracker.track(job.error("Only " + contributing + " section(s) carried an item after "
                         + "filtering, below the floor of " + sourceFloorPolicy.minContributingSections()));
-                sendFailureNotification(jobId, research, null,
+                sendFailureNotification(jobId, edition, research, null,
                         "Po filtrach treść została w %d z %d odpytanych źródeł — próg to %d sekcji"
                                 .formatted(contributing, attempted, sourceFloorPolicy.minContributingSections()));
                 return;
@@ -302,7 +303,7 @@ public class GenerateMarketReportProcessor {
 
             job = job.delivering();
             jobTracker.track(job);
-            EmailDeliveryReceipt receipt = emailPort.send(finalReport, research);
+            EmailDeliveryReceipt receipt = emailPort.send(finalReport, research, DeliveryKey.digest(edition));
             job = job.delivered();
             jobTracker.track(job);
             editionDeliveryGuard.markDelivered(jobId, edition);
@@ -318,7 +319,7 @@ public class GenerateMarketReportProcessor {
                 // Failure before delivery — the email channel is healthy, so notify unconditionally
                 // instead of letting a broken run end silently.
                 jobTracker.track(job.error(e.getMessage()));
-                sendFailureNotification(jobId, research, e, null);
+                sendFailureNotification(jobId, edition, research, e, null);
             }
         }
     }
@@ -347,7 +348,8 @@ public class GenerateMarketReportProcessor {
      * depleted) — the named accounts to top up are attached; otherwise the alert carries the failure
      * reason only. Never throws: a failed alert must not mask the original error.
      */
-    private void sendFailureNotification(String jobId, ResearchResult research, Throwable cause, String reason) {
+    private void sendFailureNotification(String jobId, LocalDate edition, ResearchResult research,
+                                         Throwable cause, String reason) {
         Set<String> accounts = new LinkedHashSet<>();
         if (cause != null && QuotaSignals.matches(rootMessage(cause))) {
             accounts.add(ApiAccounts.LLM);
@@ -362,7 +364,7 @@ public class GenerateMarketReportProcessor {
         String detail = cause != null ? rootMessage(cause) : reason;
         try {
             QuotaAlert alert = new QuotaAlert(new ArrayList<>(accounts), detail);
-            EmailDeliveryReceipt receipt = emailPort.sendQuotaAlert(alert);
+            EmailDeliveryReceipt receipt = emailPort.sendQuotaAlert(alert, DeliveryKey.failureAlert(edition, jobId));
             log.warn("[{}] Failure alert sent ({} account(s) to top up) via {}",
                     jobId, accounts.size(), receipt.provider());
         } catch (Exception alertFailure) {

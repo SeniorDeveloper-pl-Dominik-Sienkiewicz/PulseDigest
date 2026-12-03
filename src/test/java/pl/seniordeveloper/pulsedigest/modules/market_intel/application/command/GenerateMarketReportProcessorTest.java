@@ -111,7 +111,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(report);
-        when(emailPort.send(any(), eq(research)))
+        when(emailPort.send(any(), eq(research), any()))
                 .thenReturn(new EmailDeliveryReceipt("resend", "{\"id\":\"email-1\"}"));
 
         processor().process(jobId);
@@ -120,7 +120,7 @@ class GenerateMarketReportProcessorTest {
         assertThat(job.status()).isEqualTo(ReportJobStatus.DELIVERED);
         assertThat(job.report()).isNotNull();
         verify(storagePort).save(any());
-        verify(emailPort).send(any(), eq(research));
+        verify(emailPort).send(any(), eq(research), any());
     }
 
     @Test
@@ -131,7 +131,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
 
         processor().process(jobId);
 
@@ -148,7 +148,7 @@ class GenerateMarketReportProcessorTest {
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
         when(reportHistoryPort.recentEditions(anyInt())).thenThrow(new IllegalStateException("db down"));
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
 
         processor().process(jobId);
 
@@ -163,7 +163,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(report);
-        when(emailPort.send(any(), eq(research)))
+        when(emailPort.send(any(), eq(research), any()))
                 .thenThrow(new IllegalStateException("resend unavailable"));
 
         processor().process(jobId);
@@ -186,7 +186,7 @@ class GenerateMarketReportProcessorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> captor = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(captor.capture());
+        verify(emailPort).sendQuotaAlert(captor.capture(), any());
         assertThat(captor.getValue().exhaustedAccounts()).contains(ApiAccounts.LLM);
 
         ReportJob job = jobTracker.getJob(jobId).orElseThrow();
@@ -200,11 +200,11 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenThrow(new IllegalStateException("resend unavailable"));
+        when(emailPort.send(any(), any(), any())).thenThrow(new IllegalStateException("resend unavailable"));
 
         processor().process(jobId);
 
-        verify(emailPort, never()).sendQuotaAlert(any());
+        verify(emailPort, never()).sendQuotaAlert(any(), any());
     }
 
     @Test
@@ -218,7 +218,7 @@ class GenerateMarketReportProcessorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> captor = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(captor.capture());
+        verify(emailPort).sendQuotaAlert(captor.capture(), any());
         assertThat(captor.getValue().detail()).contains("unexpected boom");
 
         ReportJob job = jobTracker.getJob(jobId).orElseThrow();
@@ -237,7 +237,7 @@ class GenerateMarketReportProcessorTest {
 
         processor().process(jobId);
 
-        verify(emailPort).sendQuotaAlert(any());
+        verify(emailPort).sendQuotaAlert(any(), any());
 
         ReportJob job = jobTracker.getJob(jobId).orElseThrow();
         assertThat(job.status()).isEqualTo(ReportJobStatus.ERROR);
@@ -256,7 +256,7 @@ class GenerateMarketReportProcessorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> captor = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(captor.capture());
+        verify(emailPort).sendQuotaAlert(captor.capture(), any());
         assertThat(captor.getValue().exhaustedAccounts()).contains("Twitter/X API");
     }
 
@@ -269,7 +269,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
         LocalDate checked = LocalDate.now(ZoneOffset.UTC);
         EolRadarService radar = new EolRadarService(new EolPolicy(true, 6, checked,
                 List.of(new EolNotice("Eclipse Temurin 26", checked.minusMonths(1), checked))));
@@ -294,7 +294,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(report);
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
         when(feedbackPort.savedItems(30)).thenReturn(List.of(new SavedItem(null, savedUrl, "Hacker News", "Java/JVM",
                         Instant.now().minus(Duration.ofDays(4)))));
 
@@ -318,7 +318,7 @@ class GenerateMarketReportProcessorTest {
         processor().process(jobId);
 
         verify(researchService, never()).fetchAndFilter();
-        verify(emailPort, never()).send(any(), any());
+        verify(emailPort, never()).send(any(), any(), any());
         assertThat(jobTracker.getJob(jobId).orElseThrow().status()).isEqualTo(ReportJobStatus.ERROR);
     }
 
@@ -335,7 +335,7 @@ class GenerateMarketReportProcessorTest {
 
         processor().process(jobId);
 
-        verify(emailPort, never()).send(any(), any());
+        verify(emailPort, never()).send(any(), any(), any());
         assertThat(jobTracker.getJob(jobId).orElseThrow().status()).isEqualTo(ReportJobStatus.ERROR);
     }
 
@@ -348,13 +348,13 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
 
         processor().process(jobId);
 
         InOrder ordered = inOrder(editionDeliveryPort, emailPort);
         ordered.verify(editionDeliveryPort).claim(any(), eq(jobId));
-        ordered.verify(emailPort).send(any(), any());
+        ordered.verify(emailPort).send(any(), any(), any());
         ordered.verify(editionDeliveryPort).markDelivered(any(), eq(jobId));
     }
 
@@ -365,7 +365,7 @@ class GenerateMarketReportProcessorTest {
         jobTracker.track(ReportJob.pending(jobId));
         when(researchService.fetchAndFilter()).thenReturn(research);
         when(synthesisPort.synthesize(research)).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenThrow(new RuntimeException("resend down"));
+        when(emailPort.send(any(), any(), any())).thenThrow(new RuntimeException("resend down"));
 
         processor().process(jobId);
 
@@ -388,7 +388,7 @@ class GenerateMarketReportProcessorTest {
         processor().process(jobId);
 
         verify(researchService).fetchAndFilter();
-        verify(emailPort, never()).send(any(), any());
+        verify(emailPort, never()).send(any(), any(), any());
     }
 
     private GenerateMarketReportProcessor processor() {

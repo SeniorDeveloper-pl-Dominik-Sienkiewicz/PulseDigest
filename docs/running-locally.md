@@ -373,6 +373,29 @@ bypasses it entirely. The application now also claims the edition in Postgres be
 (F16, `report.delivery.*`, table `edition_deliveries`), which makes the decision the database's and
 therefore race-free across processes.
 
+**A third guard sits on the mail itself.** Every Resend send carries a per-send `Idempotency-Key`
+(`ResendEmailAdapter`), and Resend keeps each key for 24 h: a second send with the same key inside
+that window is not delivered again. There are three key shapes:
+
+- `<edition>/digest` for the edition's digest;
+- `<edition>/alert/<jobId>` for a failure alert, so one run's alert is sent once;
+- `<from>..<to>/retrospective` for `--retrospective`, so one window is sent once, and a second
+  run over the same window within 24 h is suppressed by Resend.
+
+The key does not depend on `report.delivery.*`, so it still applies with the Postgres guard off.
+The HTTP layer retries a keyed send after a 429, a 5xx, a lost response or an in-flight 409, with the
+same key on every attempt.
+
+Resend's two 409 answers are named in the failure message, which carries the code and the key and
+never the recipient address:
+
+- `invalid_idempotent_request`: the key was already used with a different body, so nothing was sent
+  again. The run ends `EMAIL_FAILED` with exit 1. The app cannot send its own alert through the same
+  channel, so the workflow's failure email is the alert.
+- `concurrent_idempotent_requests`: the first request with that key is still in flight. The HTTP
+  layer retries it, up to 3 attempts in all. If those are spent, the run ends `EMAIL_FAILED` with
+  exit 1. Check the inbox before rerunning, because the first send may still complete.
+
 ### Watchdog — the failure this workflow cannot report
 
 [`.github/workflows/watchdog.yml`](../.github/workflows/watchdog.yml) runs **daily at 10:00 UTC**

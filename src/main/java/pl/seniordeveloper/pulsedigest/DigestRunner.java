@@ -11,6 +11,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.Retrospec
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceDiscoveryService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RetrospectivePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SourceProposal;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Retrospective;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EmailDeliveryPort;
@@ -158,7 +159,8 @@ public class DigestRunner implements ApplicationRunner {
             log.error("No stored editions in the retrospective window — nothing to send");
             return 1;
         }
-        EmailDeliveryReceipt receipt = emailPort.sendRetrospective(retrospective);
+        EmailDeliveryReceipt receipt = emailPort.sendRetrospective(retrospective,
+                DeliveryKey.retrospective(retrospective.from(), retrospective.to()));
         log.info("=== Retrospective sent via {}: {} edition(s), {} graded 🔴 call(s) ===",
                 receipt.provider(), retrospective.editions(), retrospective.scoreboard().graded());
         return 0;

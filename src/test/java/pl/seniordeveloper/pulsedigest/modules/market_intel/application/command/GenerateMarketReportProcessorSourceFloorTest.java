@@ -100,8 +100,8 @@ class GenerateMarketReportProcessorSourceFloorTest {
     void letAHealthyRunReachTheSend() {
         when(editionDeliveryPort.claim(any(), any())).thenReturn(true);
         when(synthesisPort.synthesize(any())).thenReturn(sampleReport());
-        when(emailPort.send(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
-        when(emailPort.sendQuotaAlert(any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.send(any(), any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        when(emailPort.sendQuotaAlert(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
     }
 
     @Test
@@ -114,7 +114,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
 
         verify(synthesisPort, never()).synthesize(any());
         verify(storagePort, never()).save(any());
-        verify(emailPort, never()).send(any(), any());
+        verify(emailPort, never()).send(any(), any(), any());
         assertThat(jobTracker.getJob(jobId).orElseThrow().status()).isEqualTo(ReportJobStatus.ERROR);
     }
 
@@ -127,7 +127,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> alert = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(alert.capture());
+        verify(emailPort).sendQuotaAlert(alert.capture(), any());
         assertThat(alert.getValue().detail())
                 .contains("18 z 19")
                 .contains("próg: 3");
@@ -142,8 +142,8 @@ class GenerateMarketReportProcessorSourceFloorTest {
         processor().process(jobId);
 
         verify(synthesisPort).synthesize(any());
-        verify(emailPort).send(any(), any());
-        verify(emailPort, never()).sendQuotaAlert(any());
+        verify(emailPort).send(any(), any(), any());
+        verify(emailPort, never()).sendQuotaAlert(any(), any());
         assertThat(jobTracker.getJob(jobId).orElseThrow().status()).isEqualTo(ReportJobStatus.DELIVERED);
     }
 
@@ -194,7 +194,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> alert = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(alert.capture());
+        verify(emailPort).sendQuotaAlert(alert.capture(), any());
         assertThat(alert.getValue().detail())
                 .doesNotContain("24h")
                 .contains("3 z 3")
@@ -216,7 +216,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
         processor().process(jobId);
 
         verify(synthesisPort, never()).synthesize(any());
-        verify(emailPort, never()).send(any(), any());
+        verify(emailPort, never()).send(any(), any(), any());
         assertThat(jobTracker.getJob(jobId).orElseThrow().status()).isEqualTo(ReportJobStatus.ERROR);
     }
 
@@ -229,7 +229,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
         processor().process(jobId);
 
         ArgumentCaptor<QuotaAlert> alert = ArgumentCaptor.forClass(QuotaAlert.class);
-        verify(emailPort).sendQuotaAlert(alert.capture());
+        verify(emailPort).sendQuotaAlert(alert.capture(), any());
         assertThat(alert.getValue().detail())
                 .as("the alert must distinguish this from an outage: the sources answered, the content "
                         + "did not survive")

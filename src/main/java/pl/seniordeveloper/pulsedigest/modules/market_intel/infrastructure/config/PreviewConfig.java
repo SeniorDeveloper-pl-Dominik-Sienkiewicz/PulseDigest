@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ArchivedEdition;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.QuotaAlert;
@@ -83,20 +84,20 @@ public class PreviewConfig {
     EmailDeliveryPort previewEmailDeliveryPort() {
         return new EmailDeliveryPort() {
             @Override
-            public EmailDeliveryReceipt send(ReportData report, ResearchResult research) {
+            public EmailDeliveryReceipt send(ReportData report, ResearchResult research, DeliveryKey key) {
                 log.info("PREVIEW: would mail {} item(s); the rendered edition is on disk instead",
                         report.items() != null ? report.items().size() : 0);
                 return new EmailDeliveryReceipt(PREVIEW_CHANNEL, NOTHING_SENT);
             }
 
             @Override
-            public EmailDeliveryReceipt sendQuotaAlert(QuotaAlert alert) {
+            public EmailDeliveryReceipt sendQuotaAlert(QuotaAlert alert, DeliveryKey key) {
                 log.info("PREVIEW: would send a quota alert");
                 return new EmailDeliveryReceipt(PREVIEW_CHANNEL, NOTHING_SENT);
             }
 
             @Override
-            public EmailDeliveryReceipt sendRetrospective(Retrospective retrospective) {
+            public EmailDeliveryReceipt sendRetrospective(Retrospective retrospective, DeliveryKey key) {
                 log.info("PREVIEW: would send a retrospective");
                 return new EmailDeliveryReceipt(PREVIEW_CHANNEL, NOTHING_SENT);
             }
