@@ -129,7 +129,10 @@ drift apart silently.
 
 - **One edition per day, enforced in Postgres** (F16). The claim is a conditional insert on the
   edition date, so two concurrent runs cannot both send. A claim that reached delivery is never
-  reopened, by any timeout.
+  reopened, by any timeout. The claim cannot see a resend inside one call: when a `POST /emails`
+  response is lost, the HTTP layer retries it. The per-send `Idempotency-Key` is what lets Resend
+  recognise that retry as the same message ([running-locally.md](running-locally.md) describes the
+  three key shapes).
 - **A per-run spend ceiling** (N40), counted in tokens because the price list is deliberately absent.
   Optional calls degrade, synthesis fails the run, and the run can overshoot by at most one call.
 - **Failure is never silent.** A broken run alerts through the app and, failing that, through CI; a
