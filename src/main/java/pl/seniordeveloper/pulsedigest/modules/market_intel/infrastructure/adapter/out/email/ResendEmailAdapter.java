@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
@@ -30,6 +31,9 @@ public class ResendEmailAdapter implements EmailDeliveryPort {
     // Per request, never a default header: each send has its own key, and the shared client retries
     // a POST only when it carries one.
     private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+    private static final String KEY_REUSED_CODE = "invalid_idempotent_request";
+    private static final String IN_FLIGHT_CODE = "concurrent_idempotent_requests";
+    private static final int CONFLICT = 409;
 
     private final ObjectMapper objectMapper;
     private final ReportEmailBuilder emailBuilder;
@@ -113,9 +117,24 @@ public class ResendEmailAdapter implements EmailDeliveryPort {
             log.info("Email sent to {} — response: {}", cfg.to(), response);
             return new EmailDeliveryReceipt("resend", response);
 
+        } catch (RestClientResponseException e) {
+            throw new IllegalStateException(failureMessage(e, key), e);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to send email via Resend: " + e.getMessage(), e);
         }
+    }
+
+    private static String failureMessage(RestClientResponseException e, DeliveryKey key) {
+        String body = e.getResponseBodyAsString();
+        if (e.getStatusCode().value() == CONFLICT && body.contains(KEY_REUSED_CODE)) {
+            return "Failed to send email via Resend: " + KEY_REUSED_CODE + " for idempotency key " + key.value()
+                    + ": the key was already used with a different body, so nothing was sent again";
+        }
+        if (e.getStatusCode().value() == CONFLICT && body.contains(IN_FLIGHT_CODE)) {
+            return "Failed to send email via Resend: " + IN_FLIGHT_CODE + " for idempotency key " + key.value()
+                    + ": the same send was still in flight after every attempt";
+        }
+        return "Failed to send email via Resend: " + e.getMessage();
     }
 
     private boolean isBlank(String s) {

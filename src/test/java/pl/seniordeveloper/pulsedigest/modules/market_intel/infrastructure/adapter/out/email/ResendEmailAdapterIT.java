@@ -194,6 +194,47 @@ class ResendEmailAdapterIT {
                 .withHeader("Idempotency-Key", equalTo("2026-09-04..2026-12-03/retrospective")));
     }
 
+    @Test
+    void aKeyReusedWithADifferentBodyIsReportedAsSuchAndNothingIsSentAgain() {
+        wireMock.stubFor(post(urlPathEqualTo("/emails"))
+                .willReturn(aResponse().withStatus(409)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"statusCode\":409,\"name\":\"invalid_idempotent_request\","
+                                + "\"message\":\"Same idempotency key used with a different request payload.\"}")));
+        ResendEmailAdapter adapter = adapter(emailProperties("resend-key", "from@example.com", "to@example.com"));
+        var report = report();
+        var research = emptyResearch();
+
+        assertThatThrownBy(() -> adapter.send(report, research, DIGEST_KEY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("invalid_idempotent_request")
+                .hasMessageContaining("2026-12-03/digest")
+                .hasMessageContaining("already used with a different body")
+                .hasMessageContaining("nothing was sent again")
+                .hasMessageNotContaining("to@example.com");
+        wireMock.verify(1, postRequestedFor(urlPathEqualTo("/emails")));
+    }
+
+    @Test
+    void aSendStillInFlightAfterEveryAttemptIsReportedAsSuch() {
+        wireMock.stubFor(post(urlPathEqualTo("/emails"))
+                .willReturn(aResponse().withStatus(409)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"statusCode\":409,\"name\":\"concurrent_idempotent_requests\","
+                                + "\"message\":\"Same idempotency key used while the original request is still in progress.\"}")));
+        ResendEmailAdapter adapter = adapter(emailProperties("resend-key", "from@example.com", "to@example.com"));
+        var report = report();
+        var research = emptyResearch();
+
+        assertThatThrownBy(() -> adapter.send(report, research, DIGEST_KEY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("concurrent_idempotent_requests")
+                .hasMessageContaining("2026-12-03/digest")
+                .hasMessageContaining("still in flight")
+                .hasMessageNotContaining("to@example.com");
+        wireMock.verify(3, postRequestedFor(urlPathEqualTo("/emails")));
+    }
+
     private void stubAcceptedSend() {
         wireMock.stubFor(post(urlPathEqualTo("/emails"))
                 .willReturn(aResponse().withStatus(200)
