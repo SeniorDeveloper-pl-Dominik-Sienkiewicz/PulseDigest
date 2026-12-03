@@ -3,6 +3,7 @@ package pl.seniordeveloper.pulsedigest.shared.infrastructure.http;
 import io.micrometer.core.instrument.Metrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -38,6 +39,8 @@ public final class ExternalRestClients {
     private static final long BACKOFF_MILLIS = 250L;
     private static final long JITTER_MILLIS = 250L;
     private static final long MAX_BACKOFF_MILLIS = 20_000L;
+    private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+    private static final String IN_FLIGHT_CONFLICT = "concurrent_idempotent_requests";
 
     private ExternalRestClients() {
     }
@@ -67,20 +70,23 @@ public final class ExternalRestClients {
             byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
         String host = hostOf(request.getURI());
+        boolean post = HttpMethod.POST.equals(request.getMethod());
+        boolean keyedPost = post && carriesIdempotencyKey(request);
+        if (post && !keyedPost) {
+            return sendOnce(request, body, execution, host);
+        }
         IOException lastException = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             long retryAfterMillis = -1;
             try {
-                ClientHttpResponse response = classifyThrottle(execution.execute(request, body));
+                ClientHttpResponse response = bufferForInspection(execution.execute(request, body), keyedPost);
                 HttpStatusCode statusCode = response.getStatusCode();
-                if (isDepletedBudget(response)) {
-                    recordRetry(host, "budget_depleted");
-                    log.debug("Not retrying {} {} — the account's budget is depleted",
-                            request.getMethod(), request.getURI());
+                if (recordIfBudgetDepleted(request, response, host)) {
                     return response;
                 }
-                if (!isRetryable(statusCode) || attempt == MAX_ATTEMPTS) {
-                    if (isRetryable(statusCode) && attempt == MAX_ATTEMPTS) {
+                boolean retryable = isRetryable(response, keyedPost);
+                if (!retryable || attempt == MAX_ATTEMPTS) {
+                    if (retryable) {
                         recordRetry(host, "exhausted_" + statusCode.value());
                     }
                     return response;
@@ -97,6 +103,26 @@ public final class ExternalRestClients {
             sleepBeforeNextAttempt(attempt, retryAfterMillis);
         }
         throw lastException != null ? lastException : new IOException("HTTP request failed without response");
+    }
+
+    /**
+     * Sends a POST that carries no idempotency key exactly once. Such a request may already have
+     * taken effect when its response fails or is lost, so a resend could duplicate its side effect
+     * (a second email, a second paid model call); its response or I/O error reaches the caller as is.
+     */
+    private static ClientHttpResponse sendOnce(
+            HttpRequest request,
+            byte[] body,
+            ClientHttpRequestExecution execution,
+            String host) throws IOException {
+        ClientHttpResponse response = bufferForInspection(execution.execute(request, body), false);
+        recordIfBudgetDepleted(request, response, host);
+        return response;
+    }
+
+    private static boolean carriesIdempotencyKey(HttpRequest request) {
+        String key = request.getHeaders().getFirst(IDEMPOTENCY_KEY);
+        return key != null && !key.isBlank();
     }
 
     // Rethrows the original failure once the attempts are spent, so the caller never sees a wrapper.
@@ -143,17 +169,29 @@ public final class ExternalRestClients {
         return host != null ? host : "unknown";
     }
 
-    private static boolean isRetryable(HttpStatusCode statusCode) {
-        return statusCode.value() == 429 || statusCode.is5xxServerError();
+    private static boolean isRetryable(ClientHttpResponse response, boolean keyedPost) throws IOException {
+        HttpStatusCode statusCode = response.getStatusCode();
+        return statusCode.value() == 429 || statusCode.is5xxServerError()
+                || keyedPost && isInFlightConflict(response);
+    }
+
+    // A 409 naming concurrent_idempotent_requests means the first request with this key is still
+    // being processed; a retry with the same key returns its result instead of a second effect.
+    private static boolean isInFlightConflict(ClientHttpResponse response) {
+        return response instanceof BufferedResponse buffered
+                && buffered.statusCode().value() == 409
+                && buffered.bodyAsText().contains(IN_FLIGHT_CONFLICT);
     }
 
     /**
-     * Buffers a throttled response so its body can be inspected without being consumed. Only 429s
-     * are buffered: they are rare, their bodies are tiny, and every other response would pay the
-     * memory cost for nothing.
+     * Buffers a response whose body decides the retry, so it can be inspected without being
+     * consumed: a 429, and a 409 to a keyed POST. They are rare and their bodies are tiny; every
+     * other response would pay the memory cost for nothing.
      */
-    private static ClientHttpResponse classifyThrottle(ClientHttpResponse response) throws IOException {
-        if (response.getStatusCode().value() != 429) {
+    private static ClientHttpResponse bufferForInspection(ClientHttpResponse response, boolean keyedPost)
+            throws IOException {
+        int status = response.getStatusCode().value();
+        if (status != 429 && !(keyedPost && status == 409)) {
             return response;
         }
         try (response) {
@@ -163,9 +201,16 @@ public final class ExternalRestClients {
     }
 
     // A 429 saying "insufficient_quota" is a billing state, not a speed limit: no backoff can fix it.
-    private static boolean isDepletedBudget(ClientHttpResponse response) {
-        return response instanceof BufferedResponse buffered
+    private static boolean recordIfBudgetDepleted(HttpRequest request, ClientHttpResponse response, String host) {
+        boolean depleted = response instanceof BufferedResponse buffered
+                && buffered.statusCode().value() == 429
                 && QuotaSignals.indicatesDepletedBudget(buffered.bodyAsText());
+        if (depleted) {
+            recordRetry(host, "budget_depleted");
+            log.debug("Not retrying {} {} — the account's budget is depleted",
+                    request.getMethod(), request.getURI());
+        }
+        return depleted;
     }
 
     /** A fully-read response whose body can be handed to the caller after we have inspected it. */
