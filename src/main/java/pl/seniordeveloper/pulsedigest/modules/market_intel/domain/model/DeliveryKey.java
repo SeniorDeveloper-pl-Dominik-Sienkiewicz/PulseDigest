@@ -32,8 +32,15 @@ public record DeliveryKey(String value) {
         return new DeliveryKey(ISO_DATE.format(edition) + "/digest");
     }
 
-    /** The key of one failure alert: {@code <edition>/alert/<jobId>}. */
+    /**
+     * The key of one failure alert: {@code <edition>/alert/<jobId>}.
+     *
+     * @throws IllegalArgumentException when {@code jobId} is null or blank
+     */
     public static DeliveryKey failureAlert(LocalDate edition, String jobId) {
+        if (jobId == null || jobId.isBlank()) {
+            throw new IllegalArgumentException("failure alert key needs the run's job id");
+        }
         return new DeliveryKey(ISO_DATE.format(edition) + "/alert/" + jobId);
     }
 

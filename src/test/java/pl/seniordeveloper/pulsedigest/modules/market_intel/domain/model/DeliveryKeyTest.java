@@ -27,6 +27,15 @@ class DeliveryKeyTest {
     }
 
     @Test
+    void aFailureAlertWithoutARunIdIsRefused() {
+        // The joined key "<edition>/alert/" is not blank, so only a check on the part itself
+        // keeps two runs without an id from sharing one alert key.
+        assertThatThrownBy(() -> DeliveryKey.failureAlert(EDITION, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DeliveryKey.failureAlert(EDITION, "")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DeliveryKey.failureAlert(EDITION, "  ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void aKeyOf257CharactersIsRefused() {
         assertThatThrownBy(() -> new DeliveryKey("k".repeat(257))).isInstanceOf(IllegalArgumentException.class);
     }
