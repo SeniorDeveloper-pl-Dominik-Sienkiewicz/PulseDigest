@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.QuotaAlert;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportData;
@@ -26,6 +27,9 @@ import java.util.Map;
 public class ResendEmailAdapter implements EmailDeliveryPort {
 
     private static final String RESEND_BASE_URL = "https://api.resend.com";
+    // Per request, never a default header: each send has its own key, and the shared client retries
+    // a POST only when it carries one.
+    private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
 
     private final ObjectMapper objectMapper;
     private final ReportEmailBuilder emailBuilder;
@@ -37,33 +41,38 @@ public class ResendEmailAdapter implements EmailDeliveryPort {
 
     @PostConstruct
     void init() {
+        connectTo(RESEND_BASE_URL);
+    }
+
+    /** Builds the client against {@code baseUrl}: the production Resend API, or a test server. */
+    void connectTo(String baseUrl) {
         this.resendClient = ExternalRestClients.builder()
-                .baseUrl(RESEND_BASE_URL)
+                .baseUrl(baseUrl)
                 .defaultHeader("Authorization", "Bearer " + cfg.resendApiKey())
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .build();
     }
 
     @Override
-    public EmailDeliveryReceipt send(ReportData report, ResearchResult research) {
+    public EmailDeliveryReceipt send(ReportData report, ResearchResult research, DeliveryKey key) {
         if (isBlank(cfg.resendApiKey()) || isBlank(cfg.from()) || isBlank(cfg.to())) {
             throw new IllegalStateException(
                     "Email not configured: RESEND_API_KEY, DIGEST_FROM_EMAIL and DIGEST_TO_EMAIL are required");
         }
 
         return send(emailBuilder.buildSubject(report), emailBuilder.buildHtml(report, research),
-                plainTextBuilder.buildText(report, research));
+                plainTextBuilder.buildText(report, research), key);
     }
 
     @Override
-    public EmailDeliveryReceipt sendQuotaAlert(QuotaAlert alert) {
+    public EmailDeliveryReceipt sendQuotaAlert(QuotaAlert alert, DeliveryKey key) {
         if (isBlank(cfg.resendApiKey()) || isBlank(cfg.from()) || isBlank(cfg.to())) {
             throw new IllegalStateException(
                     "Email not configured: RESEND_API_KEY, DIGEST_FROM_EMAIL and DIGEST_TO_EMAIL are required");
         }
         // The alert has no text part: it is six lines of markup whose whole job is to arrive, and a
         // second renderer for it would be two things to keep in step for no reader.
-        return send(alertBuilder.buildSubject(), alertBuilder.buildHtml(alert), null);
+        return send(alertBuilder.buildSubject(), alertBuilder.buildHtml(alert), null, key);
     }
 
     /**
@@ -72,16 +81,16 @@ public class ResendEmailAdapter implements EmailDeliveryPort {
      * is a spam-filter signal regardless of what the HTML says.
      */
     @Override
-    public EmailDeliveryReceipt sendRetrospective(Retrospective retrospective) {
+    public EmailDeliveryReceipt sendRetrospective(Retrospective retrospective, DeliveryKey key) {
         if (isBlank(cfg.resendApiKey()) || isBlank(cfg.from()) || isBlank(cfg.to())) {
             throw new IllegalStateException(
                     "Email not configured: RESEND_API_KEY, DIGEST_FROM_EMAIL and DIGEST_TO_EMAIL are required");
         }
         return send(retrospectiveBuilder.buildSubject(retrospective),
-                retrospectiveBuilder.buildHtml(retrospective), null);
+                retrospectiveBuilder.buildHtml(retrospective), null, key);
     }
 
-    private EmailDeliveryReceipt send(String subject, String html, String text) {
+    private EmailDeliveryReceipt send(String subject, String html, String text, DeliveryKey key) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>(Map.of(
                     "from", cfg.from(),
@@ -96,6 +105,7 @@ public class ResendEmailAdapter implements EmailDeliveryPort {
 
             String response = resendClient.post()
                     .uri("/emails")
+                    .header(IDEMPOTENCY_KEY, key.value())
                     .body(body)
                     .retrieve()
                     .body(String.class);

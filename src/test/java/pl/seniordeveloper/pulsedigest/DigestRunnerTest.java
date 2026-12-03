@@ -3,7 +3,11 @@ package pl.seniordeveloper.pulsedigest;
 import org.junit.jupiter.api.Test;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.command.GenerateMarketReportService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PredictionScoreboard;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportJobStatus;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Retrospective;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RetrospectiveService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EmailDeliveryPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceDiscoveryService;
@@ -15,19 +19,27 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.RunSu
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.metrics.MetricsLogger;
 import pl.seniordeveloper.pulsedigest.shared.result.Result;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class DigestRunnerTest {
 
     private final MetricsLogger metricsLogger = mock(MetricsLogger.class);
+    private final RetrospectiveService retrospectiveService = mock(RetrospectiveService.class);
+    private final EmailDeliveryPort emailPort = mock(EmailDeliveryPort.class);
     private final DigestRunner runner = new DigestRunner(mock(GenerateMarketReportService.class),
             mock(RunSummaryPort.class),
             mock(ReplayService.class),
             metricsLogger,
-            mock(RetrospectiveService.class),
-            mock(EmailDeliveryPort.class),
+            retrospectiveService,
+            emailPort,
             mock(SourceDiscoveryService.class),
             new RetrospectivePolicy(90, 30),
             mock(DryRunService.class),
@@ -74,6 +86,20 @@ class DigestRunnerTest {
     @Test
     void aVanishedJobExitsOne() {
         assertThat(runner.exitCode(Result.failure(new MarketIntelError.JobVanished("j5")))).isEqualTo(1);
+    }
+
+    @Test
+    void theRetrospectiveIsSentWithTheKeyOfItsWindow() {
+        LocalDate from = LocalDate.parse("2026-09-04");
+        LocalDate to = LocalDate.parse("2026-12-03");
+        Retrospective retrospective = new Retrospective(from, to, 26,
+                new PredictionScoreboard(List.of(), 90, 30), List.of(), List.of(), List.of());
+        when(retrospectiveService.assemble(any())).thenReturn(retrospective);
+        when(emailPort.sendRetrospective(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+
+        assertThat(runner.retrospective()).isZero();
+
+        verify(emailPort).sendRetrospective(eq(retrospective), eq(DeliveryKey.retrospective(from, to)));
     }
 
     private static Result<String, MarketIntelError> failed(String jobId, ReportJobStatus status, String detail) {
