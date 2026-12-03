@@ -59,6 +59,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -125,6 +126,20 @@ class GenerateMarketReportProcessorDeliveryKeyTest {
         ArgumentCaptor<LocalDate> checked = ArgumentCaptor.forClass(LocalDate.class);
         verify(editionDeliveryPort).deliveredAt(checked.capture());
         verify(emailPort).sendQuotaAlert(any(), eq(DeliveryKey.failureAlert(checked.getValue(), jobId)));
+    }
+
+    @Test
+    void aFailureAlertAfterAnExceptionBeforeDeliveryCarriesTheEditionAndRunInItsKey() {
+        String jobId = "job-key-crash";
+        jobTracker.track(ReportJob.pending(jobId));
+        when(researchService.fetchAndFilter()).thenReturn(researchWith(ledger(FLOOR, 16, 0)));
+        when(synthesisPort.synthesize(any())).thenThrow(new IllegalStateException("model unavailable"));
+
+        processor().process(jobId);
+
+        ArgumentCaptor<DeliveryKey> key = ArgumentCaptor.forClass(DeliveryKey.class);
+        verify(emailPort).sendQuotaAlert(any(), key.capture());
+        assertThat(key.getValue().value()).matches("\\d{4}-\\d{2}-\\d{2}/alert/" + jobId);
     }
 
     private static List<SourceFetchReport> ledger(int active, int failed, int disabled) {
