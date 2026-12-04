@@ -61,6 +61,7 @@ public class SocialSearchAdapter {
                     + (lastError != null ? lastError.getMessage() : "unknown"), lastError);
         }
         List<SocialPost> eligible = all.stream()
+                .filter(post -> !isExcluded(post))
                 .filter(this::clearsItsNetworkFloor)
                 .sorted(Comparator.comparingInt(SocialPost::likeCount).reversed())
                 .toList();
@@ -70,6 +71,11 @@ public class SocialSearchAdapter {
                 all.size(), eligible.size(), props.bluesky().minLikes(), props.mastodon().minLikes(),
                 selected.size(), props.maxPerAccount(), props.limit());
         return selected;
+    }
+
+    private boolean isExcluded(SocialPost post) {
+        return post.author() != null && props.excludedAuthors().stream()
+                .anyMatch(excluded -> excluded.equalsIgnoreCase(post.author()));
     }
 
     private boolean clearsItsNetworkFloor(SocialPost post) {

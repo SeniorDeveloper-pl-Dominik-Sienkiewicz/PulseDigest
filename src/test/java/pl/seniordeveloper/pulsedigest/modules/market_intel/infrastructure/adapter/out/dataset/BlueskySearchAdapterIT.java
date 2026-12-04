@@ -41,7 +41,7 @@ class BlueskySearchAdapterIT {
         String baseUrl = "http://localhost:" + wireMock.port();
         SocialProperties props = new SocialProperties(5, 5,
                 new SocialProperties.Bluesky(baseUrl, 0, List.of("alice.bsky.social")),
-                new SocialProperties.Mastodon(baseUrl, 0, List.of()));
+                new SocialProperties.Mastodon(baseUrl, 0, List.of()), List.of());
         adapter = new BlueskySearchAdapter(new ObjectMapper(), props);
         Field f = BlueskySearchAdapter.class.getDeclaredField("restClient");
         f.setAccessible(true);
@@ -78,7 +78,7 @@ class BlueskySearchAdapterIT {
     void returnsEmptyWhenNoHandlesConfigured() {
         SocialProperties props = new SocialProperties(5, 5,
                 new SocialProperties.Bluesky("http://localhost:" + wireMock.port(), 0, List.of()),
-                new SocialProperties.Mastodon("http://localhost:" + wireMock.port(), 0, List.of()));
+                new SocialProperties.Mastodon("http://localhost:" + wireMock.port(), 0, List.of()), List.of());
         BlueskySearchAdapter noHandles = new BlueskySearchAdapter(new ObjectMapper(), props);
 
         assertThat(noHandles.fetchPosts(5)).isEmpty();

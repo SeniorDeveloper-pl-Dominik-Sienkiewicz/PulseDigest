@@ -19,6 +19,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Fetches OSS release notes from the GitHub Releases API.
@@ -28,6 +30,9 @@ import java.util.Optional;
 public class GithubReleasesAdapter {
 
     private static final String BASE_URL = "https://api.github.com";
+    private static final Pattern SEMVER = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)");
+    private static final Pattern SECURITY_FIX =
+            Pattern.compile("\\b(CVE-\\d{4}-\\d+|GHSA-[\\w-]+|security|vulnerab\\w*)", Pattern.CASE_INSENSITIVE);
 
     private final GithubReleasesProperties properties;
     private final ObjectMapper objectMapper;
@@ -127,7 +132,20 @@ public class GithubReleasesAdapter {
             return Optional.empty();
         }
         String body = release.path("body").asText("");
+        if (isPatch(version) && !SECURITY_FIX.matcher(body).find()) {
+            return Optional.empty();
+        }
         String excerpt = body.length() > 300 ? body.substring(0, 297) + "..." : body;
         return Optional.of(new SoftwareRelease(repoFullName, version, excerpt, url, releasedAt));
+    }
+
+    /**
+     * A patch release (x.y.z with z above zero) is bug fixes and stability work: self-critique flagged
+     * such items in nearly every edition. Tags without a semantic version, such as build numbers,
+     * are not judged here.
+     */
+    private static boolean isPatch(String version) {
+        Matcher semver = SEMVER.matcher(version);
+        return semver.find() && Integer.parseInt(semver.group(3)) > 0;
     }
 }

@@ -15,6 +15,16 @@ public record HuggingFaceProperties(
         @Min(1) int limit,
         @Min(0) long minLikes,
         @Min(0) long minDownloads,
-        @NotEmpty List<@NotBlank String> relevantPipelines
+        @NotEmpty List<@NotBlank String> relevantPipelines,
+        List<@NotBlank String> excludedNameMarkers
 ) {
+
+    /**
+     * @param excludedNameMarkers case-insensitive fragments of a model name that mark a community
+     *                            re-upload of someone else's model (a quantization, a format
+     *                            conversion, a safety-stripped copy) rather than a new model
+     */
+    public HuggingFaceProperties {
+        excludedNameMarkers = excludedNameMarkers != null ? List.copyOf(excludedNameMarkers) : List.of();
+    }
 }

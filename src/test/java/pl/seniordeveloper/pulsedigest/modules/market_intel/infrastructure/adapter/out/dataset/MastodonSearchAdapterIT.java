@@ -41,7 +41,7 @@ class MastodonSearchAdapterIT {
         String baseUrl = "http://localhost:" + wireMock.port();
         SocialProperties props = new SocialProperties(5, 5,
                 new SocialProperties.Bluesky(baseUrl, 0, List.of()),
-                new SocialProperties.Mastodon(baseUrl, 0, List.of("java")));
+                new SocialProperties.Mastodon(baseUrl, 0, List.of("java")), List.of());
         adapter = new MastodonSearchAdapter(new ObjectMapper(), props);
         Field f = MastodonSearchAdapter.class.getDeclaredField("restClient");
         f.setAccessible(true);

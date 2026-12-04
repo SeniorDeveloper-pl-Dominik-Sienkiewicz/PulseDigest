@@ -48,7 +48,8 @@ class HuggingFaceTrendingAdapterIT {
                         30,
                         10,
                         1000,
-                        List.of("text-generation"));
+                        List.of("text-generation"),
+                        List.of());
         adapter = new HuggingFaceTrendingAdapter(props, new ObjectMapper());
 
         RestClient testClient = RestClient.builder()

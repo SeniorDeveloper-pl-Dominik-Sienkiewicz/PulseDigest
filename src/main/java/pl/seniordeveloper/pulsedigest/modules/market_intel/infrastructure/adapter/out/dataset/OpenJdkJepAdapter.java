@@ -3,92 +3,87 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.infrastructure.adapt
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
-import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.JepUpdate;
-import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubApiProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.OpenJdkProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
 
 import java.time.ZoneOffset;
-import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Optional;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Detects JEP status changes by monitoring OpenJDK commit messages via the GitHub API.
+ * Detects JEP status changes from the JDK Bug System (JBS), where JEP status actually lives.
+ *
+ * <p>Commit messages on {@code openjdk/jdk} name a JEP ("Implement JEP 547: …") but never its
+ * status, so the commit-based predecessor of this adapter reported nothing in any edition.
  */
 @Slf4j
+@RequiredArgsConstructor
 @Service
 public class OpenJdkJepAdapter {
 
-    private static final Pattern JEP_ID_PATTERN = Pattern.compile("JEP[-\\s](\\d+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern STATUS_PATTERN = Pattern.compile(
-            "\\b(Candidate|Proposed to Target|Integrated|Delivered|Closed|Withdrawn)\\b",
-            Pattern.CASE_INSENSITIVE);
+    private static final String SEARCH_PATH = "/rest/api/2/search";
+    /** The JBS custom field holding the JEP number; drafts that have no number yet leave it null. */
+    private static final String JEP_NUMBER_FIELD = "customfield_10701";
+    private static final int MAX_RESULTS = 100;
+    private static final DateTimeFormatter JIRA_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
+    private static final Pattern SUMMARY_PREFIX = Pattern.compile("^JEP\\s+(\\d+)\\s*:\\s*");
 
     private final OpenJdkProperties properties;
     private final ObjectMapper objectMapper;
-    private final GithubApiProperties githubApi;
     private RestClient restClient;
-
-    @Autowired
-    public OpenJdkJepAdapter(OpenJdkProperties properties, ObjectMapper objectMapper, GithubApiProperties githubApi) {
-        this.properties = properties;
-        this.objectMapper = objectMapper;
-        this.githubApi = githubApi;
-    }
 
     @PostConstruct
     void init() {
         this.restClient = ExternalRestClients.builder()
                 .baseUrl(properties.baseUrl())
-                .defaultHeader("Accept", "application/vnd.github+json")
+                .defaultHeader("Accept", "application/json")
                 .defaultHeader("User-Agent", "PulseDigest/1.0")
-                .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
-                .defaultHeaders(githubApi::authorize)
                 .build();
     }
 
     public List<JepUpdate> fetchJepUpdates() {
         // HTTP errors propagate so MarketResearchService.fetchSource marks the source FAILED.
-        String since = ZonedDateTime.now(ZoneOffset.UTC)
-                .minusDays(properties.lookbackDays())
-                .format(DateTimeFormatter.ISO_INSTANT);
+        String jql = "issuetype = JEP AND updated >= -" + properties.lookbackDays() + "d ORDER BY updated DESC";
         String json = restClient.get()
-                .uri(uri -> uri
-                        .queryParam("since", since)
-                        .queryParam("per_page", 100)
-                        .build())
+                .uri(uri -> uri.path(SEARCH_PATH)
+                        .queryParam("jql", "{jql}")
+                        .queryParam("fields", "summary," + JEP_NUMBER_FIELD)
+                        .queryParam("expand", "changelog")
+                        .queryParam("maxResults", MAX_RESULTS)
+                        .build(jql))
                 .retrieve()
                 .body(String.class);
         if (json == null || json.isBlank()) {
             return List.of();
         }
-        List<JepUpdate> updates = parseJepUpdates(json);
+        ZonedDateTime cutoff = ZonedDateTime.now(ZoneOffset.UTC).minusDays(properties.lookbackDays());
+        List<JepUpdate> updates = parseJepUpdates(json, cutoff);
         log.info("OpenJDK JEP: {} updates (lookback={}d)", updates.size(), properties.lookbackDays());
         return updates;
     }
 
-    List<JepUpdate> parseJepUpdates(String json) {
-        Set<String> relevantStatuses = lowerSet(properties.relevantStatuses());
+    private List<JepUpdate> parseJepUpdates(String json, ZonedDateTime cutoff) {
+        Set<String> relevantStatuses = properties.relevantStatuses().stream()
+                .map(s -> s.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
         try {
-            JsonNode arr = objectMapper.readTree(json);
             List<JepUpdate> result = new ArrayList<>();
-            Set<String> seenJeps = new HashSet<>();
-            for (JsonNode commit : arr) {
-                parseCommit(commit, relevantStatuses, seenJeps).ifPresent(result::add);
+            for (JsonNode issue : objectMapper.readTree(json).path("issues")) {
+                parseIssue(issue, cutoff, relevantStatuses).ifPresent(result::add);
             }
             return result;
         } catch (Exception e) {
@@ -97,66 +92,68 @@ public class OpenJdkJepAdapter {
         }
     }
 
-    private Optional<JepUpdate> parseCommit(JsonNode commit, Set<String> relevantStatuses, Set<String> seenJeps) {
-        String message = commit.path("commit").path("message").asText("");
-        Matcher jepMatcher = JEP_ID_PATTERN.matcher(message);
-        if (!jepMatcher.find()) {
+    private Optional<JepUpdate> parseIssue(JsonNode issue, ZonedDateTime cutoff, Set<String> relevantStatuses) {
+        String summary = issue.path("fields").path("summary").asText("");
+        Optional<String> number = jepNumber(issue.path("fields").path(JEP_NUMBER_FIELD), summary);
+        if (number.isEmpty()) {
             return Optional.empty();
         }
-        String jepNumber = jepMatcher.group(1);
-        String jepId = "JEP-" + jepNumber;
-        if (seenJeps.contains(jepId)) {
-            return Optional.empty();
-        }
-        Matcher statusMatcher = STATUS_PATTERN.matcher(message);
-        if (!statusMatcher.find()) {
-            return Optional.empty();
-        }
-        String status = statusMatcher.group(1);
-        if (!relevantStatuses.isEmpty() && !relevantStatuses.contains(status.toLowerCase(Locale.ROOT))) {
-            return Optional.empty();
-        }
-        String titleLine = extractTitleLine(message, jepId);
-        LocalDateTime date = parseTimestamp(
-                commit.path("commit").path("committer").path("date").asText(""));
-        String url = "https://openjdk.org/jeps/" + jepNumber;
-        seenJeps.add(jepId);
-        return Optional.of(new JepUpdate(jepId, titleLine, status, date, url));
+        return latestStatusChange(issue.path("changelog").path("histories"), cutoff)
+                .filter(change -> relevantStatuses.contains(change.status().toLowerCase(Locale.ROOT)))
+                .map(change -> new JepUpdate(
+                        "JEP-" + number.get(),
+                        SUMMARY_PREFIX.matcher(summary).replaceFirst(""),
+                        change.status(),
+                        change.at().toLocalDateTime(),
+                        "https://openjdk.org/jeps/" + number.get()));
     }
 
-    private String extractTitleLine(String message, String jepId) {
-        for (String line : message.split("\n")) {
-            if (line.contains(jepId)) {
-                String title = line.substring(line.indexOf(jepId) + jepId.length()).trim();
-                if (title.startsWith(":")) {
-                    title = title.substring(1).trim();
-                }
-                if (title.length() > 120) {
-                    title = title.substring(0, 120).trim();
-                }
-                if (!title.isBlank()) {
-                    return title;
+    private static Optional<String> jepNumber(JsonNode field, String summary) {
+        if (field.isValueNode() && !field.isNull() && !field.asText().isBlank()) {
+            return Optional.of(field.asText().trim());
+        }
+        Matcher fromSummary = SUMMARY_PREFIX.matcher(summary);
+        return fromSummary.find() ? Optional.of(fromSummary.group(1)) : Optional.empty();
+    }
+
+    /**
+     * The most recent status the JEP reached inside the window. A closing that sets a resolution
+     * reports the resolution, because in JBS "Delivered" and "Withdrawn" are resolutions of Closed.
+     */
+    private static Optional<StatusChange> latestStatusChange(JsonNode histories, ZonedDateTime cutoff) {
+        StatusChange latest = null;
+        for (JsonNode history : histories) {
+            Optional<ZonedDateTime> at = parseTime(history.path("created").asText(""));
+            if (at.isEmpty() || at.get().isBefore(cutoff)) {
+                continue;
+            }
+            String status = null;
+            String resolution = null;
+            for (JsonNode item : history.path("items")) {
+                String field = item.path("field").asText("");
+                String to = item.path("toString").isTextual() ? item.path("toString").asText() : null;
+                if ("status".equals(field)) {
+                    status = to;
+                } else if ("resolution".equals(field)) {
+                    resolution = to;
                 }
             }
+            String reached = resolution != null ? resolution : status;
+            if (reached != null && (latest == null || at.get().isAfter(latest.at()))) {
+                latest = new StatusChange(reached, at.get());
+            }
         }
-        return jepId;
+        return Optional.ofNullable(latest);
     }
 
-    private LocalDateTime parseTimestamp(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
+    private static Optional<ZonedDateTime> parseTime(String raw) {
         try {
-            return LocalDateTime.parse(raw, DateTimeFormatter.ISO_DATE_TIME);
-        } catch (Exception _) {
-            return null;
+            return Optional.of(ZonedDateTime.parse(raw, JIRA_TIME).withZoneSameInstant(ZoneOffset.UTC));
+        } catch (DateTimeParseException _) {
+            return Optional.empty();
         }
     }
 
-    private Set<String> lowerSet(List<String> values) {
-        return values.stream()
-                .filter(v -> v != null && !v.isBlank())
-                .map(v -> v.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
+    private record StatusChange(String status, ZonedDateTime at) {
     }
 }

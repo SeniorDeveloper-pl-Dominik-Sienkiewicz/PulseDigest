@@ -43,6 +43,7 @@ each one can do if it leaks, which is the only question that matters:
 | `FEEDBACK_SIGNING_SECRET` | Forge feedback votes, which can shift source weights over time. Bounded: weights clamp to ±0.30 and `[0.10, 0.99]`, so it degrades ranking rather than breaking it |
 | `TWITTER_BEARER_TOKEN` | Read X on the account's quota. Paid tier, so it costs money. **Not set in the shipped configuration** since K7 (2026-10-19): the source stays in the code and is disabled, so the one paid credential here is not on the critical path at all |
 | `PRODUCTHUNT_DEVELOPER_TOKEN`, `YOUTUBE_API_KEY` | Read on a free quota |
+| `REDDIT_CLIENT_ID` / `_SECRET` | Read public Reddit listings as the app's account (app-only OAuth, no user scope) |
 | `DIGEST_FROM_EMAIL`, `DIGEST_TO_EMAIL` | Not secrets in the cryptographic sense; they are personal data and are kept out of the repository for that reason |
 | `SONAR_TOKEN` | Publish analysis to SonarCloud |
 | `FEEDBACK_RECEIVER_URL` | A public URL, held as a repository *variable* rather than a secret, deliberately — pretending it is secret would be security theatre |

@@ -16,6 +16,7 @@ The keys currently accepting `${ENV}`:
 2026-10-18, a namespace left over from a Spring AI starter that was removed — the environment
 variable itself never changed) · `TWITTER_BEARER_TOKEN` · `RESEND_API_KEY` · `DIGEST_FROM_EMAIL` ·
 `DIGEST_TO_EMAIL` · `PRODUCTHUNT_DEVELOPER_TOKEN` · `YOUTUBE_API_KEY` · `GITHUB_API_TOKEN` ·
+`REDDIT_CLIENT_ID` · `REDDIT_CLIENT_SECRET` ·
 `FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · plus the three Supabase datasource
 keys (`SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, `SUPABASE_DB_PASSWORD`).
 
@@ -146,16 +147,19 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `hacker-news.min-score`        | `40`                     | Minimum HN points                                  |
 | `hacker-news.limit`            | `15`                     | Max HN items                                       |
 | `hacker-news.lookback-hours`   | `104`                    | HN post age window                                 |
-| `github.query`                 | `(topic:ai OR topic:machine-learning OR topic:llm)` | GitHub search query              |
+| `github.query`                 | `topic:llm stars:>=100`  | GitHub search query; qualifiers only, since GitHub applies `OR` to free text, never to qualifiers |
 | `github.limit`                 | `8`                      | Max GitHub repos                                   |
-| `github.lookback-days`         | `5`                      | GitHub `pushed:>=` window                          |
-| `github-api.token`             | `${GITHUB_API_TOKEN:}`  | Bearer token sent by every api.github.com source (Search, Releases, Advisories, JEP, CNCF); blank = unauthenticated, 60 requests/h per IP. CI maps it from the automatic `GITHUB_TOKEN` |
+| `github.lookback-days`         | `5`                      | GitHub `created:>=` window                         |
+| `github-api.token`             | `${GITHUB_API_TOKEN:}`  | Bearer token sent by every api.github.com source (Search, Releases, Advisories, CNCF); blank = unauthenticated, 60 requests/h per IP. CI maps it from the automatic `GITHUB_TOKEN` |
 | `rss.limit`                    | `10`                     | Max items per RSS feed                             |
 | `rss.lookback-hours`           | `104`                    | RSS item age window                                |
 | `reddit.min-score`             | `30`                     | Minimum Reddit upvotes                             |
 | `reddit.limit`                 | `15`                     | Max posts per subreddit                            |
+| `reddit.client-id`             | `${REDDIT_CLIENT_ID:}`   | Client id of a Reddit "script" app; with `client-secret` set, posts are read through app-only OAuth from `oauth.reddit.com`. Blank = anonymous, which Reddit refuses from hosted runners |
+| `reddit.client-secret`         | `${REDDIT_CLIENT_SECRET:}` | Secret of that app                               |
 | `social.limit`                 | `15`                     | Max social posts (Bluesky + Mastodon, after the floors) |
 | `social.max-per-account`       | `3`                      | Max slots one account may win — see K6 below       |
+| `social.excluded-authors`      | `[jeptracker.bsky.social]` | Accounts never taken, however they arrive (reposts carry the original author) |
 | `social.bluesky.min-likes`     | `5`                      | Min likes for a Bluesky post                       |
 | `social.bluesky.handles`       | (list)                   | Bluesky handles to pull author-feeds from          |
 | `social.mastodon.instance-url` | `https://fosstodon.org`  | Mastodon instance for hashtag timelines            |
@@ -163,10 +167,11 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `social.mastodon.hashtags`     | `[java, quarkus, ...]`   | Mastodon hashtags to follow                        |
 | `arxiv.max-results`            | `20`                     | Max arXiv papers                                   |
 | `arxiv.lookback-hours`         | `104`                    | arXiv paper age window                             |
-| `github-releases.lookback-hours` | `104`                  | GitHub Releases age window                         |
+| `github-releases.lookback-hours` | `104`                  | GitHub Releases age window. Patch releases (x.y.z, z > 0) are skipped unless the notes mention a CVE, GHSA or security fix |
 | `hugging-face.limit`           | `30`                     | Max HF trending models per fetch                   |
 | `hugging-face.min-likes`       | `3`                      | Min HF likes (OR `min-downloads` to qualify)       |
 | `hugging-face.min-downloads`   | `50`                     | Min HF downloads (OR `min-likes` to qualify)       |
+| `hugging-face.excluded-name-markers` | `[gguf, quantized, uncensored, ...]` | Model-id fragments marking a community re-upload; such models are skipped |
 | `product-hunt.min-votes`       | `100`                    | Min Product Hunt upvotes                           |
 | `product-hunt.lookback-hours`  | `104`                    | Product Hunt launch age window                     |
 | `security-advisories.lookback-hours` | `104`              | Security Advisory age window                       |

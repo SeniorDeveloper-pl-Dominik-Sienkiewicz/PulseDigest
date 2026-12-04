@@ -519,13 +519,19 @@ report:
     lookback-hours: 104        # pokrywa max gap czw->pn (96h) + margines; było 24 (zahardkodowane w adapterze)
 
   github-api:
-    # One token for every api.github.com source (Search, Releases, Advisories, JEP, CNCF): they share
+    # One token for every api.github.com source (Search, Releases, Advisories, CNCF): they share
     # one rate limit. Blank = unauthenticated, 60 requests/h per IP — too few for ~21 requests a run
     # on a hosted runner whose IP other tenants share. CI maps it from the automatic GITHUB_TOKEN.
     token: "${GITHUB_API_TOKEN:}"
 
   github:
-    query: "(topic:ai OR topic:machine-learning OR topic:llm)"
+    # GitHub applies OR to free text only, never to qualifiers: the previous
+    # "(topic:ai OR topic:machine-learning OR topic:llm)" returned zero repositories in every edition
+    # up to 2026-11-26. One topic per query; the adapter appends `created:>=` for the lookback window,
+    # so only new repositories that already gathered stars compete. Measured on 2026-11-26 over five
+    # days: `stars:>=50` gave 15 hits whose lower half were star-farmed lure repositories, while
+    # `stars:>=100` gave the 4 that looked like real projects.
+    query: "topic:llm stars:>=100"
     limit: 8
     lookback-days: 5           # pokrywa max gap czw->pn (4 dni) + margines; było 1 (zahardkodowane)
 
@@ -545,8 +551,10 @@ report:
         url: "https://feeds.dzone.com/java"
       - name: "DZone AI"
         url: "https://feeds.dzone.com/ai-ml"
+      # The site's own /feed redirects from HTTPS to plain-HTTP FeedBurner, a downgrade the HTTP client
+      # refuses, so every edition logged an empty feed. The HTTPS FeedBurner address serves it directly.
       - name: "Niebezpiecznik"
-        url: "https://niebezpiecznik.pl/feed"
+        url: "https://feeds.feedburner.com/niebezpiecznik"
       - name: "Sekurak"
         url: "https://sekurak.pl/feed"
       - name: "JVM Bloggers"
@@ -557,8 +565,6 @@ report:
         url: "https://tldr.tech/rss/tech"
       - name: "Pragmatic Engineer"
         url: "https://newsletter.pragmaticengineer.com/feed"
-      - name: "Quastor"
-        url: "https://blog.quastor.org/feed"
       # ── Oficjalne changelogi (Tier 1) ─────────────────────────────────────
       - name: "OpenAI News"
         url: "https://openai.com/news/rss.xml"
@@ -569,8 +575,10 @@ report:
       - name: "JetBrains Blog"
         url: "https://blog.jetbrains.com/feed/"
       # ── Newslettery AI (Tier 2 rozszerzony) ───────────────────────────────
+      # Substack answers hosted runners with a Cloudflare 403; the author's own site carries the same
+      # issues.
       - name: "Import AI"
-        url: "https://importai.substack.com/feed"
+        url: "https://jack-clark.net/feed/"
       - name: "Simon Willison"
         url: "https://simonwillison.net/atom/everything/"
       - name: "Latent Space"
@@ -595,8 +603,9 @@ report:
         url: "https://aws.amazon.com/blogs/aws/feed/"
       - name: "Google Cloud Blog"
         url: "https://docs.cloud.google.com/feeds/gcp-release-notes.xml"
+      # The old azure.microsoft.com/en-us/updates/feed/ address now serves an HTML page.
       - name: "Azure Updates"
-        url: "https://azure.microsoft.com/en-us/updates/feed/"
+        url: "https://www.microsoft.com/releasecommunications/api/v2/azure/rss"
       # ── JVM Ecosystem ────────────────────────────────────────────────────
       - name: "Inside.java"
         url: "https://inside.java/feed.xml"
@@ -605,6 +614,11 @@ report:
         url: "https://www.cncf.io/blog/feed/"
 
   reddit:
+    # Optional credentials of a Reddit "script" app (reddit.com/prefs/apps). Blank = anonymous .json,
+    # which Reddit answers with 403 on hosted runners (every edition from at least 2026-10-29), so in
+    # CI the source only works with both set.
+    client-id: "${REDDIT_CLIENT_ID:}"
+    client-secret: "${REDDIT_CLIENT_SECRET:}"
     limit: 15
     min-score: 30              # było 20 — wyższy próg jakości (mniej szumu)
     subreddits:
@@ -633,6 +647,10 @@ report:
   social:
     limit: 15
     max-per-account: 3
+    # Author feeds carry reposts under the original author, so an automated account a followed
+    # handle reposts gets in; the JEP tracker did on 2026-11-26, and JEPs now come from JBS directly.
+    excluded-authors:
+      - jeptracker.bsky.social
     bluesky:
       base-url: https://public.api.bsky.app
       min-likes: 5
@@ -677,7 +695,7 @@ report:
       - "vllm-project/vllm"
       - "ggml-org/llama.cpp"
       - "BerriAI/litellm"
-      - "anthropics/anthropic-java"
+      - "anthropics/anthropic-sdk-java"
       - "kubernetes/kubernetes"
       - "hashicorp/terraform"
       - "docker/compose"
@@ -690,6 +708,18 @@ report:
     limit: 30
     min-likes: 3
     min-downloads: 50
+    # Community re-uploads of someone else's model: quantizations, format conversions and
+    # safety-stripped copies. They trend on the original's name and add nothing for the reader;
+    # self-critique flagged them as off-topic. Matched case-insensitively inside the model id.
+    excluded-name-markers:
+      - gguf
+      - quantized
+      - uncensored
+      - abliterated
+      - awq
+      - gptq
+      - exl2
+      - mlx
     relevant-pipelines:
       - text-generation
       - text-to-image
@@ -728,11 +758,15 @@ report:
       - actions
 
   open-jdk:
-    base-url: https://api.github.com/repos/openjdk/jdk/commits
+    # JEP status lives in the JDK Bug System (anonymous REST search), not in openjdk/jdk commits:
+    # a commit names the JEP but never its status, so the commit-based source found nothing in any
+    # edition up to 2026-11-26. "Delivered" is the resolution JBS sets when a JEP closes.
+    base-url: https://bugs.openjdk.org
     lookback-days: 10          # >= 5d gwarantuje brak utraty ruchu JEP w cyklu pn/czw
     relevant-statuses:
       - Candidate
       - Proposed to Target
+      - Targeted
       - Integrated
       - Delivered
 
@@ -749,7 +783,7 @@ report:
     base-url: https://raw.githubusercontent.com
     # Radar wychodzi ~dwa razy w roku, więc ten sam tom czyta się miesiącami. `lookback-months`
     # stało tu do 2026-10-18 i nie czytał go żaden kod — adapter nigdy nie filtrował po dacie (N57).
-    data-path: /setchy/thoughtworks-tech-radar-volumes/main/volumes/json/Thoughtworks%20Technology%20Radar%20Volume%2034%20(Apr%202026).json
+    data-path: /setchy/thoughtworks-tech-radar-volumes/main/volumes/json/Thoughtworks%20Technology%20Radar%20Volume%2035%20(Nov%202026).json
 
   conference-talks:
     base-url: https://www.googleapis.com/youtube/v3/search

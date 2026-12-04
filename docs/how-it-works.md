@@ -138,20 +138,20 @@ in [`application.yaml`](../src/main/resources/application.yaml), with the tunabl
 |---------------------|-------------------------------------------------------------------------------------|---------------------------------------------|
 | Twitter/X           | CV-curated accounts in batches, plus topic queries | A per-run call budget hard-caps spend; authority accounts bypass the keyword filter, others require a relevance match. A server-side `min_faves` floor trims low-engagement noise before it consumes read quota — the operator is tier-dependent, and a tier that rejects it fails the source gracefully |
 | Hacker News         | Algolia search with a `created_at_i` cutoff and a keyword query | Score floor applied before intake |
-| GitHub              | Repository search by recent push | Sorted by stars |
+| GitHub              | Repository search for one topic, limited to repositories created inside the lookback window | Star floor in the query; sorted by stars |
 | RSS                 | Feeds across core dev, security, official changelogs, AI newsletters, community, the PL ecosystem, cloud and the JVM | Filtered on `pubDate` / `updated`, capped per feed |
-| Reddit              | Top posts of the day across curated subreddits | Score floor applied before intake |
+| Reddit              | Top posts of the week across curated subreddits | Score floor applied before intake |
 | arXiv               | Selected CS categories plus a keyword filter | |
-| GitHub Releases     | A roster of monitored repositories | Latest release per repository only |
-| Hugging Face Hub    | Public model API sorted by trending score, filtered to relevant pipelines | Likes-or-downloads floor |
+| GitHub Releases     | A roster of monitored repositories | Latest release per repository only; patch releases only when they fix a vulnerability |
+| Hugging Face Hub    | Public model API sorted by trending score, filtered to relevant pipelines | Likes-or-downloads floor; community re-uploads (GGUF, quantized, uncensored, ...) skipped |
 | Product Hunt        | GraphQL posts ordered by votes across AI, developer-tool, productivity, open-source and tech topics | Vote floor. Without a token the adapter returns an empty list instead of crashing |
 | GitHub Advisories   | Public advisories, high severity and above, in stack-relevant ecosystems | Feeds the `INCIDENT` badge. Off-stack advisories are LLM-scored low (long tail) and the source weight is demoted to a background topic |
-| OpenJDK JEP         | Commits on `openjdk/jdk`, parsing JEP IDs and status changes (Candidate, Proposed to Target, Integrated, Delivered) | Deduplicated by JEP number |
+| OpenJDK JEP         | JDK Bug System search for JEPs updated in the window, read from each JEP's changelog (Candidate, Proposed to Target, Targeted, Integrated; Delivered from the closing resolution) | Deduplicated by JEP number |
 | CNCF Landscape      | Commits on `cncf/landscape` touching `landscape.yml` (sandbox, incubating, graduated, archived) | Status-change detection |
 | Tech Radar          | Thoughtworks Technology Radar. Rings: Adopt, Trial, Assess, Hold | Published roughly twice a year, so the same volume is read for months; pre-LLM intake capped as a background source |
 | YouTube Conferences | YouTube Data API search across a few conference channels | API key optional; sorted by recency, pre-LLM intake capped as a background source |
 | AI-lab announcements | Official lab blogs and newsrooms via three scrape strategies: **SANITY** — `anthropic.com/news`, `anthropic.com/engineering` (inline Sanity CMS data); **JSONLD** — `claude.com/blog`, `blog.google/.../gemini/` (listing → per-post `datePublished`); **OPENAI_DEV** — `developers.openai.com/blog` (cards inline) | **Highest-signal source** for AI model and product news — carries a very high engagement score into the prompt so it is never trimmed. Stateless (no DB). A failing strategy is skipped; only a total outage marks the source FAILED |
-| Social (Bluesky + Mastodon) | Bluesky AppView author-feeds (public, no auth) for configured handles, plus Mastodon hashtag timelines on one instance (public) | Free-source recovery of CV-relevant signal trimmed off the X budget. One merged "Social" source; each network degrades gracefully (FAILED only if both fail). Each network has its **own** like floor and no account may win more than `social.max-per-account` slots — see [configuration.md](configuration.md#why-the-social-floors-differ-k6) for the measurement that forced both. Tune `social.bluesky.handles` / `social.mastodon.hashtags` |
+| Social (Bluesky + Mastodon) | Bluesky AppView author-feeds (public, no auth) for configured handles, plus Mastodon hashtag timelines on one instance (public) | Free-source recovery of CV-relevant signal trimmed off the X budget. One merged "Social" source; each network degrades gracefully (FAILED only if both fail). Each network has its **own** like floor and no account may win more than `social.max-per-account` slots, and `social.excluded-authors` never wins any — see [configuration.md](configuration.md#why-the-social-floors-differ-k6) for the measurement that forced both. Tune `social.bluesky.handles` / `social.mastodon.hashtags` |
 
 ## Categorization (two dimensions)
 

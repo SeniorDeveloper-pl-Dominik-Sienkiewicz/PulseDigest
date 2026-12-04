@@ -12,7 +12,6 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.CncfLandscape
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubApiProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.GithubReleasesProperties;
-import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.OpenJdkProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.SecurityAdvisoriesProperties;
 
 import java.lang.reflect.Field;
@@ -58,12 +57,6 @@ class GithubApiAuthenticationTest {
                                 "https://api.github.com/advisories", 20, 104, List.of("HIGH"), List.of("maven")), MAPPER, api),
                         SecurityAdvisoryAdapter::init,
                         SecurityAdvisoryAdapter::fetchSecurityAdvisories,
-                        "[]"),
-                new GithubSource<>("OpenJDK JEP",
-                        api -> new OpenJdkJepAdapter(new OpenJdkProperties(
-                                "https://api.github.com/repos/openjdk/jdk/commits", 10, List.of("Candidate")), MAPPER, api),
-                        OpenJdkJepAdapter::init,
-                        OpenJdkJepAdapter::fetchJepUpdates,
                         "[]"),
                 new GithubSource<>("CNCF Landscape",
                         api -> new CncfLandscapeAdapter(new CncfLandscapeProperties(

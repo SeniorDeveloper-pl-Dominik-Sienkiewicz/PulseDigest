@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
@@ -15,6 +16,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RedditPropert
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -22,6 +24,8 @@ import java.util.List;
 public class RedditSearchAdapter {
 
     private static final String BASE_URL = "https://www.reddit.com";
+    private static final String TOKEN_URL = BASE_URL + "/api/v1/access_token";
+    private static final String OAUTH_URL = "https://oauth.reddit.com";
 
     private final ObjectMapper objectMapper;
     private final RedditProperties cfg;
@@ -40,9 +44,12 @@ public class RedditSearchAdapter {
         List<RedditPost> result = new ArrayList<>();
         int failed = 0;
         Exception lastError = null;
+        // Reddit answers anonymous .json requests from hosted runners with 403; with a "script" app's
+        // credentials the app-only OAuth flow reads the same listings from oauth.reddit.com.
+        Optional<String> token = cfg.hasCredentials() ? Optional.of(accessToken()) : Optional.empty();
         for (String subreddit : cfg.subreddits()) {
             try {
-                result.addAll(fetchSubreddit(subreddit, cfg.limit(), cfg.minScore()));
+                result.addAll(fetchSubreddit(subreddit, cfg.limit(), cfg.minScore(), token));
             } catch (Exception e) {
                 QuotaErrors.rethrowIfQuota(e);
                 failed++;
@@ -63,12 +70,40 @@ public class RedditSearchAdapter {
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    private List<RedditPost> fetchSubreddit(String subreddit, int limit, int minScore) {
-        // HTTP errors propagate; caller aggregates per-subreddit failures.
-        String json = restClient.get()
-                .uri("/r/{sub}/top.json?t=day&limit={limit}", subreddit, limit)
+    private String accessToken() {
+        // HTTP errors propagate so MarketResearchService.fetchSource marks the source FAILED.
+        String json = restClient.post()
+                .uri(TOKEN_URL)
+                .headers(headers -> headers.setBasicAuth(cfg.clientId(), cfg.clientSecret()))
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body("grant_type=client_credentials")
                 .retrieve()
                 .body(String.class);
+        String token;
+        try {
+            token = objectMapper.readTree(json == null ? "" : json).path("access_token").asText("");
+        } catch (Exception e) {
+            throw new IllegalStateException("Reddit OAuth token response unreadable: " + e.getMessage(), e);
+        }
+        if (token.isBlank()) {
+            throw new IllegalStateException("Reddit OAuth returned no access token");
+        }
+        return token;
+    }
+
+    private List<RedditPost> fetchSubreddit(String subreddit, int limit, int minScore, Optional<String> token) {
+        // HTTP errors propagate; caller aggregates per-subreddit failures.
+        // Editions are 72–96 h apart; Reddit has no window between a day and a week.
+        String json = token.isPresent()
+                ? restClient.get()
+                        .uri(OAUTH_URL + "/r/{sub}/top?t=week&limit={limit}", subreddit, limit)
+                        .headers(headers -> headers.setBearerAuth(token.get()))
+                        .retrieve()
+                        .body(String.class)
+                : restClient.get()
+                        .uri("/r/{sub}/top.json?t=week&limit={limit}", subreddit, limit)
+                        .retrieve()
+                        .body(String.class);
 
         if (json == null || json.isBlank()) {
             log.warn("Pusta odpowiedź dla r/{}", subreddit);

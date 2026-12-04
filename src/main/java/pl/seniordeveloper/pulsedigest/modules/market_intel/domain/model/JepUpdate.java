@@ -3,7 +3,7 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model;
 import java.time.LocalDateTime;
 
 /**
- * JEP status change detected from OpenJDK commit history.
+ * JEP status change detected in the JDK Bug System (JBS).
  */
 public record JepUpdate(
         String jepId,

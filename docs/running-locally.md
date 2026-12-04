@@ -65,6 +65,8 @@ DIGEST_TO_EMAIL=
 # Optional — omittable; the adapters degrade gracefully when unset
 PRODUCTHUNT_DEVELOPER_TOKEN=
 YOUTUBE_API_KEY=
+REDDIT_CLIENT_ID=          # Reddit "script" app; blank = anonymous, refused (403) from GitHub runners
+REDDIT_CLIENT_SECRET=
 GITHUB_API_TOKEN=          # api.github.com sources; blank = 60 requests/h per IP (see below)
 
 # Supabase Session Pooler (NOT the Direct connection — direct is IPv6-only on the free tier)
@@ -427,7 +429,8 @@ Required repository **secrets**: `OPENAI_API_KEY`, `RESEND_API_KEY`,
 `DIGEST_FROM_EMAIL`, `DIGEST_TO_EMAIL`, `SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`,
 `SUPABASE_DB_PASSWORD`.
 
-Optional secrets: `PRODUCTHUNT_DEVELOPER_TOKEN`, `YOUTUBE_API_KEY`, `SONAR_TOKEN` (enables
+Optional secrets: `PRODUCTHUNT_DEVELOPER_TOKEN`, `YOUTUBE_API_KEY`, `REDDIT_CLIENT_ID` and
+`REDDIT_CLIENT_SECRET` (without them Reddit refuses the runner and the source fails), `SONAR_TOKEN` (enables
 the SonarCloud scan — the `sonarcloud` job is skipped without it), `FEEDBACK_SIGNING_SECRET`
 (shared with the feedback receiver; blank → links are rendered unsigned).
 
