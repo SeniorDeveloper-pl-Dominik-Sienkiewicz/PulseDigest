@@ -1,5 +1,7 @@
 package pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.time.Instant;
 
 /** Readable article text and publication metadata fetched for a shortlisted item. */
@@ -12,6 +14,7 @@ public record ExtractedArticle(
 ) {
 
     /** Returns {@code true} when the origin confirmed the URL is dead (404 or 410). */
+    @JsonIgnore
     public boolean isDeadLink() {
         return httpStatus == 404 || httpStatus == 410;
     }
