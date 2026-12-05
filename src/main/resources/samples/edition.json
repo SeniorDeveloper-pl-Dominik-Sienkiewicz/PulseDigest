@@ -68,7 +68,10 @@
         "score": 10,
         "engagement_score": 10000,
         "summary": "Rejestr serwerów MCP z wersjonowanymi manifestami i podpisanymi digestami — narzędzie agenta można przypiąć do konkretnej wersji, tak jak zależność Mavena.",
-        "why_it_matters": "Przypnij serwery MCP ze swojego stacku agentowego do digestów z rejestru, zanim następna aktualizacja narzędzia po cichu zmieni kontrakt.",
+        "why_it_matters": null,
+        "signal": "Standaryzacja rejestrów MCP zmniejsza ryzyko cichych zmian kontraktów w produkcyjnych agentach B2B.",
+        "action": "Przypnij serwery MCP ze swojego stacku agentowego do digestów z rejestru, zanim następna aktualizacja narzędzia po cichu zmieni kontrakt.",
+        "content_verified": true,
         "topic_key": "mcp-tool-registry"
       },
       {
@@ -80,7 +83,10 @@
         "score": 9,
         "engagement_score": 200,
         "summary": "JEP-533 Proposed to Target: value classes trafiają do JDK 27 jako preview, z płaskim układem pamięci dla klas bez tożsamości.",
-        "why_it_matters": "Przejrzyj rekordy używane jako klucze map — skorzystają z płaskiego układu pierwsze i pierwsze złapią zmianę semantyki równości.",
+        "why_it_matters": null,
+        "signal": "Płaski układ pamięci obniży alokację GC w wysokoprzepustowych usługach JVM.",
+        "action": "Przejrzyj rekordy używane jako klucze map — skorzystają z płaskiego układu pierwsze i pierwsze złapią zmianę semantyki równości.",
+        "content_verified": true,
         "topic_key": "jep-533-value-classes"
       },
       {
@@ -92,7 +98,10 @@
         "score": 9,
         "engagement_score": 0,
         "summary": "Quarkus 3.30.0 skraca start obrazu natywnego o 18% i domyślnie włącza wirtualne wątki w rozszerzeniu REST.",
-        "why_it_matters": "Jeśli trzymasz wirtualne wątki za flagą, to wydanie flagę zdejmuje — sprawdź pinning, zanim zrobi to produkcja.",
+        "why_it_matters": null,
+        "signal": "Domyślne Virtual Threads w Quarkusie wzmacniają pozycję lekkiego JVM w mikroserwisach kontenerowych.",
+        "action": "Jeśli trzymasz wirtualne wątki za flagą, to wydanie flagę zdejmuje — sprawdź pinning, zanim zrobi to produkcja.",
+        "content_verified": true,
         "topic_key": "quarkus-3-30"
       },
       {

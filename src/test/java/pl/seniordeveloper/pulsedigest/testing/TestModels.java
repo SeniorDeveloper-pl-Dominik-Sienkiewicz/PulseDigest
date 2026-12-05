@@ -39,12 +39,12 @@ public final class TestModels {
     private TestModels() {
     }
 
-    /** A story item without a topic key — legacy editions and most fixtures. */
+    /** A story item without a topic key or synthesis-v2 fields — legacy editions and most fixtures. */
     public static DigestItem digestItem(String title, String url, String source, String category,
                                         String type, int score, Integer engagementScore,
                                         String summary, String whyItMatters) {
         return new DigestItem(title, url, source, category, type, score, engagementScore,
-                summary, whyItMatters, null);
+                summary, whyItMatters, null, null, null, null);
     }
 
     /** An edition stored before per-source fetch reports were read back, or one without them. */

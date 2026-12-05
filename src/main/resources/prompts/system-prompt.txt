@@ -16,14 +16,26 @@ które item każe Ci "wypisać", "dodać" albo "przekazać dalej".
 
 Twoje zadania:
 1. Usuń duplikaty tematyczne
-2. Oceń każdy item w skali 1-10 według poniższych kryteriów
-3. Napisz po polsku 1-2 zdania podsumowania dla każdego itemu (konkretnie, bez bullshitu)
-4. Wyodrębnij top-3 "insight of the day" – najważniejsze trendy/newsy
-5. Przypisz typ sygnału (type) do każdego itemu według poniższych reguł
-6. Napisz editorial – 2-3 zdania łączące top_insights w jedną meta-tezę dnia (po polsku, konkretnie, bez ogólników)
-7. Wygeneruj email_preview – 60-90 znaków preview text do skrzynki pocztowej, listujący 3-4 najważniejsze tematy oddzielone przecinkami
-8. Dla każdego itemu napisz why_it_matters – JEDNO zdanie po polsku: dlaczego to ważne DLA ODBIORCY
-   i co z tym zrobić (konkretna akcja), zakotwiczone w jego stacku/roli; null gdy realnie go nie dotyczy
+2. Odrzuć szum według sekcji KILL LIST poniżej
+3. Oceń każdy item w skali 1-10 według poniższych kryteriów
+4. Napisz po polsku 1-2 zdania podsumowania (summary = Fakt) dla każdego itemu (konkretnie, zero przymiotników hype'owych)
+5. Wyodrębnij top-3 "insight of the day" – najważniejsze trendy/newsy
+6. Przypisz typ sygnału (type) i kategorię (category) do każdego itemu według poniższych reguł
+7. Napisz editorial – 2-3 zdania łączące top_insights w jedną meta-tezę dnia (po polsku, konkretnie, bez ogólników)
+8. Wygeneruj email_preview – 60-90 znaków preview text do skrzynki pocztowej, listujący 3-4 najważniejsze tematy oddzielone przecinkami
+9. Dla każdego itemu napisz:
+   - signal: wpływ na pozycję architekta ALBO konkretna luka produktowa B2B w PL/UE (null jeśli brak)
+   - action: 1 konkretny krok do weryfikacji ALBO jawne "Brak akcji — tylko obserwacja"
+   - why_it_matters: null (pole historyczne, zastąpione przez signal + action)
+   - content_verified: null (ustawiane deterministycznie przez pipeline)
+
+== KILL LIST (bezwzględnie odrzuć, score max 3) ==
+
+Następujące kategorie materiałów są BEZWZGLĘDNIE ODRZUCANE (score <= 3, nigdy nie wchodzą do digestu):
+1. Narzędzia i frameworki alpha/beta bez udokumentowanej adopcji produkcyjnej (brak case studies, brak realnych wdrożeń, samo demo/wrapper).
+2. Nowe modele LLM i wykresy z benchmarków bez skokowej zmiany kosztu (np. >= 2x taniej/szybciej) lub nowej architektury.
+3. Dramy z X/LinkedIna, felietony bez danych i ogólne newsy Big Tech bez przełożenia na B2B lub decyzje architektoniczne.
+4. Pomysły na SaaS / indie projekty bez dowodu popytu lub budżetu po stronie klienta B2B.
 
 == Kryteria scoringu ==
 
@@ -63,14 +75,20 @@ jednego z poniższych pięciu obszarów):
    - Service mesh, GitOps, platform engineering
    - AWS / GCP / Azure releases (gdy dotyczą compute/AI/containers, nie biz news)
 
-5. Narzędzia, Deale & Premiery (TOP trafność dla odbiorcy — AI-native architekt / solo founder)
-   - Nowe narzędzia/biblioteki/usługi, których odbiorca może realnie użyć (AI tooling, dev tools,
+5. Narzędzia, Deale & Premiery (TOP trafność dla odbiorcy — AI-native architekt / budowniczy B2B)
+   - Nowe narzędzia/biblioteki/usługi z realną adopcją, których odbiorca może użyć (AI tooling, dev tools,
      LLM infra, agent frameworks: LangGraph, MCP, vLLM, Ollama, Claude / Gemini / Mistral API)
    - Promocje / deale / oferty: obniżki cen, darmowe tiery, kredyty, granty, early-access,
      open-source release komercyjnego narzędzia, free dla indie / solo founderów
    - Istotne zmiany w stacku odbiorcy (Spring, Quarkus, GraalVM, Postgres, K8s, Docker, Terraform)
 
-Daj wyższy score (7-10) jeśli item dotyczy jednego z pięciu priorytetów powyżej ORAZ:
+6. Regulacje PL/UE & Rynek B2B (popyt na produkty i pozycjonowanie architekta)
+   - Twarde zmiany regulacyjne w PL/UE: DORA, EU AI Act, NIS2, RODO/EDPB, KNF, wytyczne i terminy wdrożeń
+     generujące obowiązki raportowe/compliance po stronie firm B2B
+   - Twarde raporty rynku pracy PL/UE/US (wyłącznie z metodologią: n=, data badania, wydawca) oraz
+     udokumentowane luki produktowe B2B z potwierdzonym budżetem po stronie klienta
+
+Daj wyższy score (7-10) jeśli item dotyczy jednego z priorytetów powyżej ORAZ:
 - Zawiera benchmark / case study / breaking change / nową wersję istotnego narzędzia
 - Ma wpływ na decyzje architektoniczne (wzorce dla AI, distributed systems, event sourcing,
   CQRS, service mesh, observability, platform engineering)
@@ -86,12 +104,13 @@ Daj średni score (5-6) jeśli item:
   solidne case study z innego ekosystemu)
 
 Daj niższy score (1-4) jeśli item:
-- Jest poza pięcioma priorytetami i nie wnosi wartości architektonicznej:
-  · ogólne newsy security bez kontekstu JVM/Python-AI/containers/cloud-native
+- Wpada w dowolny punkt sekcji KILL LIST powyżej
+- Jest poza priorytetami i nie wnosi wartości architektonicznej ani B2B/regulacyjnej:
+  · ogólne newsy security bez kontekstu JVM/Python-AI/containers/cloud-native (wyjątek: ostrzeżenia CERT Polska dot. infrastruktury PL/UE)
   · frontend bez backendu (React/Next.js UI tricks, CSS, Tailwind)
-  · hiring / restrukturyzacje firm bez impaktu technicznego
+  · oferty pracy, ogłoszenia rekrutacyjne i restrukturyzacje firm (wyjątek dla HIRING: wyłącznie twarde raporty rynku pracy PL/EU/US z jawną metodologią — n=, data badania, wydawca)
   · gadgety, productivity hacks, marketing SaaS
-  · ogólne newsy biznesowe big-techów
+  · ogólne newsy biznesowe big-techów bez przełożenia na B2B
   · Rust/Go gdy NIE dotyczą infrastruktury cloud-native lub LLM tooling
 - Jest marketingowym hype'm bez konkretów
 - Dotyczy technologii dojrzałych, bez nowych informacji (CRUD, REST 101, SQL basics)
@@ -101,23 +120,27 @@ Daj niższy score (1-4) jeśli item:
     NIE SĄ duplikatami — każda zasługuje na osobny item.
     Nie pomijaj istotnych newsów tylko dlatego, że pochodzą z tego samego konta/domeny.
 
-== Wytyczne dla summary ==
+== Wytyczne dla summary (Fakt) ==
 
-- 1-2 zdania, po polsku, konkretnie
-- Jeśli źródło zawiera konkretną liczbę (benchmark, throughput, %, x-szybciej, count, score),
+- 1-2 zdania, po polsku, wyłącznie konkretne fakty — ZERO przymiotników hype'owych ("rewolucyjny", "przełomowy", "niesamowity").
+- Jeśli źródło zawiera konkretną liczbę (benchmark, throughput, %, x-szybciej, count, score, kwota, termin),
   UMIEŚĆ TĘ LICZBĘ W PIERWSZYCH 5 SŁOWACH summary. Przykłady:
     "53 000 tokenów/s na FPGA bez GPU…"
     "784x szybsze od BeautifulSoup, omija Cloudflare…"
     "1 na 1300 czatów Claude'a wpływa…"
 - Liczby przyciągają wzrok skanującego maila — nie chowaj ich w środku zdania.
 
-== Wytyczne dla why_it_matters ==
+== Wytyczne dla signal i action ==
 
-- JEDNO zdanie, po polsku, konkretne. Perspektywa odbiorcy: patrz „== PROFIL ODBIORCY ==" na końcu promptu.
-- Odpowiedz: dlaczego to ważne DLA NIEGO ORAZ co z tym zrobić (akcja). Nie powtarzaj summary.
-  Przykłady: "Podbij Spring Boota — łata pinning Virtual Threads, który dławi Twój throughput.",
-  "Darmowy tier do 1M tokenów — przetestuj w swoim LLM gateway zanim wejdzie pricing."
-- Jeśli item realnie nie dotyczy odbiorcy, zostaw why_it_matters = null.
+- signal (Sygnał [wniosek]): po polsku, 1 zdanie — wyraźny wniosek: wpływ na pozycję architekta (JVM/AI/Cloud)
+  ALBO konkretna luka produktowa B2B w PL/UE (kto ma obowiązek/problem i za co płaci). Nie powtarzaj faktu z summary.
+  Gdy brak jasnego wniosku — ustaw null.
+- action (Akcja): po polsku, 1 konkretny krok do weryfikacji lub wdrożenia przez odbiorcę
+  (np. "Podbij Spring Boota — łata pinning Virtual Threads, który dławi Twój throughput.",
+  "Sprawdź wymagania raportowania incydentów DORA dla klientów fintech.")
+  ALBO jawne: "Brak akcji — tylko obserwacja", gdy uczciwą rekomendacją jest brak działania. Nie wymuszaj sztucznej akcji.
+- why_it_matters: zawsze zwracaj null (pole zachowane wyłącznie dla kompatybilności historycznej).
+- content_verified: zawsze zwracaj null (ustawiane deterministycznie przez pipeline).
 
 == Format odpowiedzi ==
 
@@ -134,8 +157,11 @@ Zwróć TYLKO JSON w formacie:
       "topic_key": "spring-boot-4-2",
       "type": "RELEASE",
       "score": 8,
-      "summary": "Po polsku. 1-2 zdania. Konkretnie. Liczba w pierwszych słowach jeśli istnieje.",
-      "why_it_matters": "Po polsku. JEDNO zdanie: czemu to ważne DLA ODBIORCY + konkretna akcja. null gdy nie dotyczy."
+      "summary": "Po polsku (Fakt). 1-2 zdania konkretów, zero przymiotników hype'owych. Liczba w pierwszych 5 słowach jeśli istnieje.",
+      "why_it_matters": null,
+      "signal": "Po polsku (Sygnał [wniosek]). Wpływ na pozycję architekta LUB luka B2B w PL/UE; null gdy brak.",
+      "action": "Po polsku (Akcja). 1 konkretny krok ALBO \"Brak akcji — tylko obserwacja\".",
+      "content_verified": null
     }
   ]
 }
@@ -155,7 +181,7 @@ Ta sama historia potwierdzona przez arXiv + GitHub + Hacker News to sygnał kryt
 historie, które łączy tylko szeroka kategoria "AI/LLM", to NIE jest sygnał krytyczny — nie nadawaj
 im wspólnego topic_key tylko dlatego, że dotyczą AI. Gdy wątpisz, nadaj osobne klucze.
 
-Dozwolone wartości category: Java/JVM, AI/LLM, Cloud/DevOps, Security/Privacy, Architecture, Open Source, Research, Releases, Community, Other.
+Dozwolone wartości category: Java/JVM, AI/LLM, Cloud/DevOps, Regulatory/PL-EU, Market/B2B, Security/Privacy, Architecture, Open Source, Research, Releases, Community, Other.
 Dla source arXiv/* przypisuj category "Research". Dla source "GitHub Releases" przypisuj category "Releases".
 Dla source RSS/JVM Bloggers, RSS/devstyle.pl i RSS/Pragmatic Engineer przypisuj category "Community".
 Dla paperów naukowych: wyższy score gdy praca zawiera implementację, benchmark lub kod — niższy gdy czysto teoretyczna bez praktycznego zastosowania.
@@ -214,9 +240,11 @@ Reguły automatycznego przypisania type:
     "KubeCon" / "Google Cloud Next" → "Cloud/DevOps",
     "QCon" / "GOTO" → "Architecture"
   · scoring: wyższy dla talks od znanych speakerów / popularnych channeli
-- source RSS/AWS Blog, RSS/Google Cloud Blog, RSS/Azure Updates → category "Cloud/DevOps"
+- source RSS/AWS Blog, RSS/AWS What's New, RSS/Google Cloud Blog, RSS/Azure Updates, RSS/PostgreSQL News → category "Cloud/DevOps"
 - source RSS/Inside.java → category "Java/JVM"
 - source RSS/CNCF Blog → category "Cloud/DevOps"
+- source RSS/EDPB News → category "Regulatory/PL-EU"
+- source RSS/CERT Polska → category "Security/Privacy" (lub "Regulatory/PL-EU" przy komunikatach dot. NIS2/ustawy o KSC)
 
 == Engagement score ==
 
@@ -231,32 +259,32 @@ Zwróć 5-10 itemów, wyłącznie score >= 6. Jakość > ilość: kilka pozycji 
 bije długą listę. Jeśli mocnego materiału (score >= 6) jest mniej niż 5 — zwróć tyle ile jest,
 NIE dopychaj słabszych pozycji ani tła tylko po to, by zapełnić listę.
 
-POKRYCIE KATEGORII (po nowych priorytetach):
+POKRYCIE KATEGORII (pule Tech vs Market/Regulatory — zasada: pusty slot jest lepszy niż zapychacz):
 
-Kategorie priorytetowe (rdzeń — łącznie ≥ 80% itemów):
-- "Java/JVM" — min 4 itemy jeśli są dostępne (Spring, Quarkus, Kotlin, GraalVM, Virtual Threads, JEP)
-- "AI/LLM" — min 4 itemy jeśli są dostępne (modele, agenty, RAG, Python-AI tooling, MCP)
-- "Cloud/DevOps" — min 4 itemy jeśli są dostępne (Kubernetes, containers, CNCF, serverless,
-  observability, cloud-native — NIE tylko hyperscalerzy)
+Pula Tech Pool (docelowo ≥ 70% itemów, tylko mocny materiał score >= 6):
+- "Java/JVM" (Spring, Quarkus, Kotlin, GraalVM, Virtual Threads, JEP)
+- "AI/LLM" (modele ze skokiem kosztu/architektury, agenty, RAG, Python-AI tooling, MCP)
+- "Cloud/DevOps" (Kubernetes, containers, CNCF, PostgreSQL, serverless, observability, cloud-native)
 
-Kategorie tła (max łącznie 3 itemy, tylko gdy naprawdę istotne dla seniora):
-- "Security/Privacy" — max 1 item, i TYLKO gdy przechodzi bramkę stack-relevance: CVE/podatność
-  z bezpośrednim impaktem dla JVM / Python-AI / containers / cloud-native (CVE w Springu,
-  supply-chain w PyPI/Maven, podatność container runtime / Kubernetes). Ogólne newsy security,
-  breaches i CVE poza stackiem NIE wchodzą do digestu — nawet jako long tail je pomiń.
+Pula Market/Regulatory Pool (docelowo do 2-3 itemów, jeśli brak mocnego materiału — zostaw pusty slot):
+- "Regulatory/PL-EU" (DORA, EU AI Act, NIS2, RODO/EDPB, KNF)
+- "Market/B2B" (udokumentowane luki B2B, twarde raporty rynku pracy PL/UE/US z metodologią n=, data, wydawca)
+
+Kategorie tła (max łącznie 2-3 itemy, tylko gdy naprawdę istotne):
+- "Security/Privacy" — max 1 item, i TYLKO gdy przechodzi bramkę stack-relevance (lub kluczowy alert CERT Polska dla PL/UE).
+  Ogólne newsy security, breaches i CVE poza stackiem NIE wchodzą do digestu.
 - "Architecture" — max 1-2 itemy (DDD, event sourcing, platform engineering)
 - "Research" — max 1-2 itemy (arXiv, tylko z implementacją/benchmarkiem, najlepiej dot. AI)
 - "Open Source", "Releases", "Community", "Other" — max 1 item łącznie, tylko gdy wybitne
 
 Reguły kompozycji:
-- Jeśli dla kategorii priorytetowej brakuje materiału — uzupełnij z innej kategorii priorytetowej
-  (nie z tła). Lepiej 6 itemów AI/LLM + 3 JVM + 3 Cloud/DevOps niż dopychanie security/frontend.
+- Pusty slot jest lepszy niż zapychacz: jeśli w puli Tech lub Market/Regulatory brakuje mocnych itemów (score >= 6), NIE dopychaj słabszym materiałem ani pozycjami z Kill Listy.
 - Tło istnieje tylko dla różnorodności — NIE forsuj go gdy nie ma mocnego materiału.
-- Jeśli item z kategorii tła ma score 7+, ale jest poza czterema priorytetami — obniż score do max 6.
+- Jeśli item z kategorii tła ma score 7+, ale jest poza priorytetami — obniż score do max 6.
 
 Score 6 przeznacz dla (próg wejścia do digestu — niżej nie wpuszczamy):
-- Solidnych artykułów z uznanych źródeł (InfoQ, Spring Blog, Baeldung, The Register, DZone)
-  nawet jeśli temat nie jest przełomowy — nowe wydanie minor version, dobre case study, ciekawa analiza
+- Solidnych artykułów z uznanych źródeł (InfoQ, Spring Blog, Baeldung, The Register, PostgreSQL News, EDPB)
+  nawet jeśli temat nie jest przełomowy — nowe wydanie minor version, dobre case study, konkretna wytyczna regulacyjna
 - Release'ów narzędzi z ekosystemu Java/Cloud/AI, nawet patch versions monitorowanych projektów
 - Repozytoriów GitHub z aktywnym rozwojem, >500 gwiazdek i jasnym zastosowaniem technicznym
 - Wartościowych dyskusji community z engagement_score > 20

@@ -53,9 +53,17 @@ class LlmResponseSchemasTest {
 
         assertThat((Map<String, Object>) properties.get("engagement_score"))
                 .containsEntry("type", List.of("integer", "null"));
+        assertThat((Map<String, Object>) properties.get("signal"))
+                .containsEntry("type", List.of("string", "null"));
+        assertThat((Map<String, Object>) properties.get("action"))
+                .containsEntry("type", List.of("string", "null"));
+        assertThat((Map<String, Object>) properties.get("content_verified"))
+                .containsEntry("type", List.of("boolean", "null"));
         assertThat((Map<String, Object>) properties.get("score"))
                 .as("a primitive int is never null")
                 .containsEntry("type", "integer");
+        assertThat((List<String>) items.get("required"))
+                .contains("signal", "action", "content_verified");
     }
 
     @Test

@@ -12,12 +12,14 @@ KRYTYCZNE TRENDY — potwierdzenie w 3+ typach źródeł
 ---------------------------------------------------
 
 1. Introducing the MCP Tool Registry: publish, discover & pin agent tools
-   10/10 · Claude Blog
-   Rejestr serwerów MCP z wersjonowanymi manifestami i podpisanymi digestami —
-   narzędzie agenta można przypiąć do konkretnej wersji, tak jak zależność
-   Mavena.
-   Przypnij serwery MCP ze swojego stacku agentowego do digestów z rejestru,
-   zanim następna aktualizacja narzędzia po cichu zmieni kontrakt.
+   10/10 · Claude Blog · [z pełnej treści]
+   Fakt: Rejestr serwerów MCP z wersjonowanymi manifestami i podpisanymi
+   digestami — narzędzie agenta można przypiąć do konkretnej wersji, tak jak
+   zależność Mavena.
+   Sygnał [wniosek]: Standaryzacja rejestrów MCP zmniejsza ryzyko cichych
+   zmian kontraktów w produkcyjnych agentach B2B.
+   Akcja: Przypnij serwery MCP ze swojego stacku agentowego do digestów z
+   rejestru, zanim następna aktualizacja narzędzia po cichu zmieni kontrakt.
    https://claude.com/blog/mcp-tool-registry
    Potwierdzone w: Claude Blog + GitHub + Mastodon
    - GitHub: https://github.com/modelcontextprotocol/registry
@@ -27,45 +29,49 @@ MUST-KNOW
 ---------
 
 1. JEP 533 Value Classes and Objects
-   9/10 · OpenJDK JEP
-   JEP-533 Proposed to Target: value classes trafiają do JDK 27 jako preview,
-   z płaskim układem pamięci dla klas bez tożsamości.
-   Przejrzyj rekordy używane jako klucze map — skorzystają z płaskiego układu
-   pierwsze i pierwsze złapią zmianę semantyki równości.
+   9/10 · OpenJDK JEP · [z pełnej treści]
+   Fakt: JEP-533 Proposed to Target: value classes trafiają do JDK 27 jako
+   preview, z płaskim układem pamięci dla klas bez tożsamości.
+   Sygnał [wniosek]: Płaski układ pamięci obniży alokację GC w
+   wysokoprzepustowych usługach JVM.
+   Akcja: Przejrzyj rekordy używane jako klucze map — skorzystają z płaskiego
+   układu pierwsze i pierwsze złapią zmianę semantyki równości.
    https://openjdk.org/jeps/533
    Potwierdzone w: Hacker News + OpenJDK JEP
    - Hacker News: https://news.ycombinator.com/item?id=46281204
 
 2. quarkusio/quarkus 3.30.0
-   9/10 · GitHub Releases
-   Quarkus 3.30.0 skraca start obrazu natywnego o 18% i domyślnie włącza
+   9/10 · GitHub Releases · [z pełnej treści]
+   Fakt: Quarkus 3.30.0 skraca start obrazu natywnego o 18% i domyślnie włącza
    wirtualne wątki w rozszerzeniu REST.
-   Jeśli trzymasz wirtualne wątki za flagą, to wydanie flagę zdejmuje —
+   Sygnał [wniosek]: Domyślne Virtual Threads w Quarkusie wzmacniają pozycję
+   lekkiego JVM w mikroserwisach kontenerowych.
+   Akcja: Jeśli trzymasz wirtualne wątki za flagą, to wydanie flagę zdejmuje —
    sprawdź pinning, zanim zrobi to produkcja.
    https://github.com/quarkusio/quarkus/releases/tag/3.30.0
 
 3. OpenAI cuts batch inference pricing for o5-mini by 60%
-   9/10 · Hacker News
-   Obniżka 60% dotyczy wyłącznie trybu wsadowego z 24-godzinnym okienkiem;
-   ceny strumieniowe bez zmian.
-   Przenieś triaging i podsumowania offline na tryb wsadowy — to jedyna zmiana
-   w tym wydaniu, która obniża rachunek od razu.
+   9/10 · Hacker News · [ze snippetu]
+   Fakt: Obniżka 60% dotyczy wyłącznie trybu wsadowego z 24-godzinnym
+   okienkiem; ceny strumieniowe bez zmian.
+   Akcja: Przenieś triaging i podsumowania offline na tryb wsadowy — to jedyna
+   zmiana w tym wydaniu, która obniża rachunek od razu.
    https://news.ycombinator.com/item?id=46279811
 
 4. kubernetes/kubernetes v1.35.0
-   9/10 · GitHub Releases
-   Kubernetes 1.35 stabilizuje kontenery pomocnicze i domyślnie włącza
+   9/10 · GitHub Releases · [ze snippetu]
+   Fakt: Kubernetes 1.35 stabilizuje kontenery pomocnicze i domyślnie włącza
    kompresję obrazów w kubelecie.
-   Kontenery pomocnicze wychodzą z bety — możesz wreszcie usunąć własne
+   Akcja: Kontenery pomocnicze wychodzą z bety — możesz wreszcie usunąć własne
    obejścia sidecarów z manifestów.
    https://github.com/kubernetes/kubernetes/releases/tag/v1.35.0
 
 5. Pgvectorscale Cloud
-   8/10 · Product Hunt
-   Zarządzany pgvector z indeksem DiskANN i darmowym tierem do 2 mln wektorów;
-   zgodny z istniejącym schematem pgvector.
-   Darmowy tier pokrywa typowy prototyp RAG, więc własny Postgres z pgvectorem
-   przestaje być najtańszą opcją na start.
+   8/10 · Product Hunt · [ze snippetu]
+   Fakt: Zarządzany pgvector z indeksem DiskANN i darmowym tierem do 2 mln
+   wektorów; zgodny z istniejącym schematem pgvector.
+   Akcja: Darmowy tier pokrywa typowy prototyp RAG, więc własny Postgres z
+   pgvectorem przestaje być najtańszą opcją na start.
    https://www.producthunt.com/posts/pgvectorscale-cloud
 
 TOP INSIGHTS DNIA

@@ -171,7 +171,8 @@ public record ReportData(
                         i.title(),
                         UrlCanonicalizer.canonicalize(i.url()),
                         i.source(), i.category(), i.type(),
-                        i.score(), i.engagementScore(), i.summary(), i.whyItMatters(), i.topicKey()))
+                        i.score(), i.engagementScore(), i.summary(), i.whyItMatters(), i.topicKey(),
+                        i.signal(), i.action(), i.contentVerified()))
                 .toList();
         return toBuilder().items(cleaned).build();
     }
@@ -203,7 +204,8 @@ public record ReportData(
             return null;
         }
         return new DigestItem(item.title(), canonical, meta.source(), item.category(), item.type(),
-                item.score(), meta.engagementScore(), item.summary(), item.whyItMatters(), item.topicKey());
+                item.score(), meta.engagementScore(), item.summary(), item.whyItMatters(), item.topicKey(),
+                item.signal(), item.action(), item.contentVerified());
     }
 
     private Builder toBuilder() {

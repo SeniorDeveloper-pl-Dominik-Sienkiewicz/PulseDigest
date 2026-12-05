@@ -30,6 +30,7 @@ final class LlmResponseSchemas {
 
     private static final String TYPE_STRING = "string";
     private static final String TYPE_INTEGER = "integer";
+    private static final String TYPE_BOOLEAN = "boolean";
 
     private LlmResponseSchemas() {
     }
@@ -113,7 +114,10 @@ final class LlmResponseSchemas {
             return nullable(TYPE_INTEGER);
         }
         if (type == boolean.class) {
-            return type("boolean");
+            return type(TYPE_BOOLEAN);
+        }
+        if (type == Boolean.class) {
+            return nullable(TYPE_BOOLEAN);
         }
         if (type == double.class || type == float.class) {
             return type("number");

@@ -25,13 +25,22 @@ public record DigestItem(
         @JsonProperty("engagement_score") Integer engagementScore,
         String summary,
         @JsonProperty("why_it_matters") String whyItMatters,
-        @JsonProperty("topic_key") String topicKey
+        @JsonProperty("topic_key") String topicKey,
+        String signal,
+        String action,
+        @JsonProperty("content_verified") Boolean contentVerified
 ) {
 
     /** The same item under a correlation key assigned by semantic clustering (N21). */
     public DigestItem withTopicKey(String newTopicKey) {
         return new DigestItem(title, url, source, category, type, score, engagementScore,
-                summary, whyItMatters, newTopicKey);
+                summary, whyItMatters, newTopicKey, signal, action, contentVerified);
+    }
+
+    /** Marks whether the synthesis was backed by full fetched article content rather than a snippet. */
+    public DigestItem withContentVerified(boolean verified) {
+        return new DigestItem(title, url, source, category, type, score, engagementScore,
+                summary, whyItMatters, topicKey, signal, action, verified);
     }
 
     /**

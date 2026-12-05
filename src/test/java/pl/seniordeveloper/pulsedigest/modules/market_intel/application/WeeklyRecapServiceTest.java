@@ -31,7 +31,7 @@ class WeeklyRecapServiceTest {
 
     private static Signal signal(String topicKey, SignalRank rank) {
         DigestItem item = new DigestItem("Story " + topicKey, "https://example.com/" + topicKey, "GitHub",
-                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey);
+                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey, null, null, null);
         return TestModels.signal(item, rank, 100, List.of(SourceDomain.CODE));
     }
 

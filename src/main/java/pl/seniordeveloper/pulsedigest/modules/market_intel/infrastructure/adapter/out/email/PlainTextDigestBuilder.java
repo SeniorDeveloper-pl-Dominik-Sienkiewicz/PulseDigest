@@ -65,12 +65,12 @@ public class PlainTextDigestBuilder {
         }
         appendParagraph(sb, report != null ? report.editorial() : null);
         appendStories(sb, "KRYTYCZNE TRENDY \u2014 potwierdzenie w 3+ typach \u017ar\u00f3de\u0142",
-                layout.criticalTrends());
-        appendStories(sb, "MUST-KNOW", layout.mustKnow());
+                layout.criticalTrends(), true);
+        appendStories(sb, "MUST-KNOW", layout.mustKnow(), true);
         appendInsights(sb, report);
-        appendStories(sb, "DEALS & TOOLS", layout.deals());
-        appendStories(sb, "TOP PICKS", layout.topPicks());
-        appendStories(sb, "SIGNALS", layout.signals());
+        appendStories(sb, "DEALS & TOOLS", layout.deals(), false);
+        appendStories(sb, "TOP PICKS", layout.topPicks(), false);
+        appendStories(sb, "SIGNALS", layout.signals(), false);
         sb.append(footer(items.size(), research, report));
         return sb.toString();
     }
@@ -89,7 +89,7 @@ public class PlainTextDigestBuilder {
                 .max(java.util.Comparator.comparingInt(DigestItem::score))
                 .ifPresentOrElse(
                         closest -> sb.append("\nNajbli\u017cej by\u0142o:\n")
-                                .append(story(1, new DigestStory(closest, List.of(closest), null, false))),
+                                .append(story(1, new DigestStory(closest, List.of(closest), null, false), false)),
                         () -> sb.append("""
 
                                 \u017badne \u017ar\u00f3d\u0142o nie zwr\u00f3ci\u0142o nic, \
@@ -117,14 +117,14 @@ public class PlainTextDigestBuilder {
         sb.append('\n');
     }
 
-    private void appendStories(StringBuilder sb, String title, List<DigestStory> stories) {
+    private void appendStories(StringBuilder sb, String title, List<DigestStory> stories, boolean structured) {
         if (stories == null || stories.isEmpty()) {
             return;
         }
         sb.append('\n').append(heading(title, '-'));
         int index = 1;
         for (DigestStory story : stories) {
-            sb.append(story(index++, story));
+            sb.append(story(index++, story, structured));
         }
     }
 
@@ -132,7 +132,7 @@ public class PlainTextDigestBuilder {
      * One story. The score is spelled out rather than implied by which section it is in, because in
      * text there is no colour and no background to imply it with (N16's rule, applied here too).
      */
-    private String story(int index, DigestStory story) {
+    private String story(int index, DigestStory story, boolean structured) {
         DigestItem lead = story.lead();
         StringBuilder sb = new StringBuilder();
         sb.append('\n').append(index).append(". ").append(wrap(safe(lead.title()), INDENT)).append('\n');
@@ -140,14 +140,35 @@ public class PlainTextDigestBuilder {
         if (lead.source() != null && !lead.source().isBlank()) {
             sb.append(" \u00b7 ").append(lead.source());
         }
+        if (structured) {
+            sb.append(" \u00b7 ").append(Boolean.TRUE.equals(lead.contentVerified())
+                    ? "[z pe\u0142nej tre\u015bci]"
+                    : "[ze snippetu]");
+        }
         sb.append('\n');
-        appendIndented(sb, lead.summary());
-        appendIndented(sb, lead.whyItMatters());
+        if (structured) {
+            appendLabeledIndented(sb, "Fakt", lead.summary());
+            appendLabeledIndented(sb, "Sygna\u0142 [wniosek]", lead.signal());
+            String action = lead.action() != null && !lead.action().isBlank()
+                    ? lead.action()
+                    : lead.whyItMatters();
+            appendLabeledIndented(sb, "Akcja", action);
+        } else {
+            appendIndented(sb, lead.summary());
+            appendIndented(sb, lead.whyItMatters());
+        }
         if (lead.url() != null && !lead.url().isBlank()) {
             sb.append(INDENT).append(lead.url()).append('\n');
         }
         appendCorroborations(sb, story, lead);
         return sb.toString();
+    }
+
+    private void appendLabeledIndented(StringBuilder sb, String label, String text) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        sb.append(block(label + ": " + text, INDENT)).append('\n');
     }
 
     /**

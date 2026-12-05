@@ -44,10 +44,6 @@ final class DigestHighlightBuilder {
         sb.append("<ul style=\"margin:0;padding:0;list-style:none\">");
         for (DigestStory story : stories) {
             DigestItem item = story.lead();
-            String why = item.whyItMatters() != null && !item.whyItMatters().isBlank()
-                    ? "<div style=\"color:" + MUST_KNOW_TEXT + ";font-size:13px;margin-top:3px\">"
-                      + escapeHtml(item.whyItMatters()) + "</div>"
-                    : "";
             sb.append("<li style=\"margin-bottom:12px\">")
                     .append("<a href=\"").append(safeHref(item.url()))
                     .append("\" style=\"color:#92400e;font-weight:600;text-decoration:none;font-size:14px\">")
@@ -55,8 +51,9 @@ final class DigestHighlightBuilder {
                     .append(escapeHtml(item.title())).append("</a>")
                     .append(" <span style=\"color:#b45309;font-weight:700;font-size:12px\">")
                     .append(item.score()).append("/10</span>")
+                    .append(epistemicTag(item, MUST_KNOW_TEXT))
                     .append(FeedbackLinkBuilder.render(item.url(), item.source(), item.category(), edition, feedback))
-                    .append(why)
+                    .append(structuredDetails(item, MUST_KNOW_TEXT, "#92400e", "13px"))
                     .append(StackMarkerBuilder.buildStackMarker(story))
                     .append(confirmationLine(story.corroborations(), "#a16207"))
                     .append(TrendBadgeBuilder.buildRecurrenceBadge(story.signal()))
@@ -65,6 +62,41 @@ final class DigestHighlightBuilder {
         }
         sb.append("</ul></div>");
         return sb.toString();
+    }
+
+    static String epistemicTag(DigestItem item, String color) {
+        String label = Boolean.TRUE.equals(item.contentVerified())
+                ? "[z pełnej treści]"
+                : "[ze snippetu]";
+        return " <span style=\"color:" + color + ";font-size:11px;font-weight:500\">"
+                + label + "</span>";
+    }
+
+    static String structuredDetails(DigestItem item, String textColor, String labelColor, String fontSize) {
+        StringBuilder details = new StringBuilder();
+        appendLabeledLine(details, "Fakt", item.summary(), textColor, labelColor, fontSize);
+        appendLabeledLine(details, "Sygnał [wniosek]", item.signal(), textColor, labelColor, fontSize);
+        appendLabeledLine(details, "Akcja", resolvedAction(item), textColor, labelColor, fontSize);
+        return details.toString();
+    }
+
+    private static void appendLabeledLine(StringBuilder sb, String label, String value,
+                                          String textColor, String labelColor, String fontSize) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        sb.append("<div style=\"color:").append(textColor)
+                .append(";font-size:").append(fontSize).append(";margin-top:3px\">")
+                .append("<strong style=\"color:").append(labelColor).append("\">")
+                .append(escapeHtml(label)).append(":</strong> ")
+                .append(escapeHtml(value)).append("</div>");
+    }
+
+    private static String resolvedAction(DigestItem item) {
+        if (item.action() != null && !item.action().isBlank()) {
+            return item.action();
+        }
+        return item.whyItMatters();
     }
 
     // "Deals & Tools" — adoptable launches/releases/features/promotions the reader can use right now,

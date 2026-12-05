@@ -14,7 +14,7 @@ Headless batch application that collects tech news from 16 sources twice a week 
 
 ## 📬 What lands in the inbox
 
-![Top of a PulseDigest edition: the dated header, the editorial, a red Critical trends block naming the three sources that confirmed one story, and the must-know hero block where every entry carries a 1–10 score, a one-line "why it matters to you", a plain-language explanation of how that score was reached, and 👍/👎/„zapisz" feedback links](docs/images/sample-digest.png)
+![Top of a PulseDigest edition: the dated header, the editorial, a red Critical trends block naming the three sources that confirmed one story, and the must-know hero block where every entry carries a 1–10 score, an epistemic tag ([z pełnej treści] or [ze snippetu]), structured Fakt / Sygnał [wniosek] / Akcja lines, a plain-language explanation of how that score was reached, and 👍/👎/„zapisz" feedback links](docs/images/sample-digest.png)
 
 *Rendered from the committed test fixture — real markup, synthetic content. Each story appears in
 exactly one section; where several sources carried it, `Potwierdzone w:` links each one to its own
@@ -61,7 +61,7 @@ The boundaries, rather than the source list. The sources themselves:
 Twitter/X (off, K7)   ──┐
 Hacker News             ┤
 GitHub                  ┤
-RSS feeds (30)          ┤
+RSS feeds (29)          ┤
 Reddit (8 subs)         ┤
 arXiv                   ┤
 GitHub Releases         ┤
@@ -233,7 +233,7 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/openjdk" alt="OpenJDK" height="16"> OpenJDK JDK Bug System | JEP status changes: Candidate, Proposed to Target, Targeted, Integrated, Delivered | REST `bugs.openjdk.org/rest/api/2/search`, anonymous | On |
 | Hacker News | Stories matching 22 keywords with a score of at least 40 | Algolia HN Search API | On |
 | <img src="https://cdn.simpleicons.org/reddit" alt="Reddit" height="16"> Reddit | Top posts of the week in 8 subreddits | REST: app-only OAuth on `oauth.reddit.com` with `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`, otherwise anonymous `/r/{sub}/top.json` (refused from GitHub runners) | On; fails in CI without the two secrets |
-| <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 29 feeds, from InfoQ and the Spring blog to the AWS, Google Cloud and Azure update feeds | HTTP GET, XML parsed with DOCTYPE disabled | On |
+| <img src="https://cdn.simpleicons.org/rss" alt="RSS" height="16"> RSS and Atom feeds | 29 feeds, from InfoQ and the Spring blog to AWS What's New, PostgreSQL News, CERT Polska and EDPB News | HTTP GET, XML parsed with DOCTYPE disabled | On |
 | <img src="https://cdn.simpleicons.org/arxiv" alt="arXiv" height="16"> arXiv | Papers in cs.AI, cs.LG, cs.CR, cs.DC and cs.PL that match the keywords | REST `export.arxiv.org/api/query`, Atom | On |
 | <img src="https://cdn.simpleicons.org/huggingface" alt="Hugging Face" height="16"> Hugging Face | Trending models in 7 pipelines, without community re-uploads (GGUF, quantized, uncensored copies) | REST `/api/models` | On |
 | <img src="https://cdn.simpleicons.org/producthunt" alt="Product Hunt" height="16"> Product Hunt | Launches with at least 100 votes in 5 topics | GraphQL API v2, developer token | Only with `PRODUCTHUNT_DEVELOPER_TOKEN`; an empty list otherwise |

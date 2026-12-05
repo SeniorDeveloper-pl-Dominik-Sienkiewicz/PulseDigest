@@ -409,18 +409,20 @@ public class ReportEmailBuilder {
                             .map(d -> escapeHtml(d.name()))
                             .collect(Collectors.joining(MIDDOT))
                     + "]</span>";
-            String summaryPart = (it.summary() != null && !it.summary().isBlank())
-                    ? "<div style=\"color:#991b1b;font-size:12px;margin-top:3px\">"
-                    + escapeHtml(it.summary()) + " &mdash; " + escapeHtml(it.source()) + CLOSE_DIV
-                    : "<div style=\"color:#991b1b;font-size:12px;margin-top:3px\">"
-                    + escapeHtml(it.source()) + CLOSE_DIV;
+            String details = DigestHighlightBuilder.structuredDetails(it, "#991b1b", "#9f1239", "12px");
+            String sourceLine = (it.source() != null && !it.source().isBlank())
+                    ? "<div style=\"color:#991b1b;font-size:12px;margin-top:2px\">&mdash; "
+                      + escapeHtml(it.source()) + CLOSE_DIV
+                    : "";
             sb.append("<li style=\"margin-bottom:10px\">")
                     .append("<a href=\"").append(safeHref(it.url()))
                     .append("\" style=\"color:#b91c1c;font-weight:600;text-decoration:none;font-size:14px\">")
                     .append(escapeHtml(it.title())).append("</a>")
                     .append(domainLabel)
+                    .append(DigestHighlightBuilder.epistemicTag(it, "#9f1239"))
                     .append(StackMarkerBuilder.buildStackMarker(story))
-                    .append(summaryPart)
+                    .append(details)
+                    .append(sourceLine)
                     .append(EmailFormatting.confirmationLine(story.corroborations(), "#9f1239"))
                     .append(TrendBadgeBuilder.buildRecurrenceBadge(signal))
                     .append(explainsScores() ? ScoreExplanationBuilder.buildWhyYouSeeThis(signal) : "")

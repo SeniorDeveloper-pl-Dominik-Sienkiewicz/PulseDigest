@@ -142,7 +142,7 @@ class ReportEmailBuilderTest {
 
     private static DigestItem topicItem(String source, String topicKey, int score) {
         return new DigestItem("Title " + source, "https://example.com/" + source.hashCode(), source,
-                "AI/LLM", "RELEASE", score, 10, "Summary", null, topicKey);
+                "AI/LLM", "RELEASE", score, 10, "Summary", null, topicKey, null, null, null);
     }
 
     @Test
@@ -227,8 +227,9 @@ class ReportEmailBuilderTest {
 
         assertThat(html)
                 .contains("Must-know")
-                .contains("Action: try this new API")             // strong (score 7) why_it_matters
-                // `top` is CRITICAL, so it is rendered once — by Critical trends, above Must-know.
+                .contains("Action: try this new API");             // strong (score 7) why_it_matters
+        // `top` is CRITICAL, so it is rendered once — by Critical trends, above Must-know.
+        assertThat(html.substring(html.indexOf("Must-know")))
                 .doesNotContain("Action: update your dependency now");
     }
 
@@ -237,9 +238,9 @@ class ReportEmailBuilderTest {
         // A deal that clears the must-know bar belongs at the top of the mail, not printed a second
         // time two sections later. Deals & Tools is the adoptable remainder.
         DigestItem claimed = new DigestItem("Claimed by must-know", "https://example.com/claimed",
-                "GitHub Releases", "Releases", "RELEASE", 9, null, "Summary", "Why", "claimed");
+                "GitHub Releases", "Releases", "RELEASE", 9, null, "Summary", "Why", "claimed", null, null, null);
         DigestItem leftover = new DigestItem("Left for deals", "https://example.com/leftover",
-                "CNCF Landscape", "Cloud/DevOps", "RELEASE", 6, null, "Summary", null, "leftover");
+                "CNCF Landscape", "Cloud/DevOps", "RELEASE", 6, null, "Summary", null, "leftover", null, null, null);
         ReportData report = TestModels.reportData("Preview", "Lead", List.of(),
                 List.of(claimed, leftover), List.of());
 

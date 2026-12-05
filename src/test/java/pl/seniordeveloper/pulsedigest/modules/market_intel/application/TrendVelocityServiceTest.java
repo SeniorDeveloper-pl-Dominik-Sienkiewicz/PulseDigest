@@ -27,7 +27,7 @@ class TrendVelocityServiceTest {
 
     private static Signal signal(String topicKey, SignalRank rank, int score, SourceDomain... domains) {
         DigestItem item = new DigestItem("Story " + topicKey, "https://example.com/" + topicKey, "GitHub",
-                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey);
+                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey, null, null, null);
         return TestModels.signal(item, rank, score, List.of(domains));
     }
 

@@ -118,13 +118,17 @@ twitter:
 # Wcześniej zduplikowane w system-prompt.txt + 2 adapterach.
 interest-profile:
   persona: >-
-    AI-Native Software Architect / Fractional Principal Engineer. Java/Spring (Boot, Modulith,
-    Quarkus, GraalVM, Virtual Threads) + Python-AI; buduje agentów (LangGraph, MCP), RAG, Local-First
-    inference (Ollama/vLLM), vendor-agnostic LLM orchestration z cost-routingiem; PostgreSQL/pgvector,
-    Kubernetes/Docker/Terraform, Azure/AWS, ELK/Splunk. Solo founder indie SaaS (Chrome/VS Code ext,
-    GitHub Apps, pSEO), FinOps i koszt LLM. CHCE: ważne newsy AI, nowe narzędzia do realnego użycia,
-    promocje/deale/free-tiery, zmiany w jego stacku. NIE CHCE: generyczne CVE/security advisories,
-    pentest/privacy-OS chatter.
+    AI-Native Software Architect / Fractional Principal Engineer w Polsce i UE. Java/Spring (Boot,
+    Modulith, Quarkus, GraalVM, Virtual Threads) + Python-AI; buduje agentów (LangGraph, MCP), RAG,
+    Local-First inference (Ollama/vLLM), vendor-agnostic LLM orchestration z cost-routingiem;
+    PostgreSQL/pgvector, Kubernetes/Docker/Terraform, Azure/AWS, ELK/Splunk. Solo founder / buduje
+    produkty B2B (Chrome/VS Code ext, GitHub Apps, narzędzia compliance/automatyzacji), FinOps i
+    koszt LLM. Śledzi regulacje PL/UE (DORA, EU AI Act, NIS2, RODO) jako generator popytu na
+    oprogramowanie B2B, luki produktowe B2B oraz twarde dane z rynku pracy Principal/AI (PL/UE/US).
+    CHCE: przełomy w architekturze i kosztach LLM, narzędzia z adopcją produkcyjną, twarde zmiany
+    regulacyjne PL/UE, wiarygodne raporty rynku pracy/B2B, konkretne zmiany w jego stacku. NIE CHCE:
+    narzędzi alpha/beta bez adopcji, wykresów benchmarków bez skoku kosztu/architektury, dram z X/LI,
+    generycznych CVE spoza stacku, pomysłów SaaS bez dowodu popytu.
   relevance-keywords:
     - ai
     - llm
@@ -547,10 +551,6 @@ report:
         url: "https://www.baeldung.com/feed"
       - name: "Spring Blog"
         url: "https://spring.io/blog.atom"
-      - name: "DZone Java"
-        url: "https://feeds.dzone.com/java"
-      - name: "DZone AI"
-        url: "https://feeds.dzone.com/ai-ml"
       # The site's own /feed redirects from HTTPS to plain-HTTP FeedBurner, a downgrade the HTTP client
       # refuses, so every edition logged an empty feed. The HTTPS FeedBurner address serves it directly.
       - name: "Niebezpiecznik"
@@ -590,22 +590,26 @@ report:
       # ── Lobsters (Tier 1) ────────────────────────────────────────────────
       - name: "Lobsters"
         url: "https://lobste.rs/rss"
-      # ── Tier 3 (dev.to) ──────────────────────────────────────────────────
-      - name: "dev.to AI"
-        url: "https://dev.to/feed/tag/ai"
-      - name: "dev.to Java"
-        url: "https://dev.to/feed/tag/java"
       # ── Tier 4 PL ────────────────────────────────────────────────────────
       - name: "JVM Advent"
         url: "https://www.javaadvent.com/feed"
-      # ── Cloud Providers ─────────────────────────────────────────────────
+      # ── Cloud Providers & Databases ─────────────────────────────────────
       - name: "AWS Blog"
         url: "https://aws.amazon.com/blogs/aws/feed/"
+      - name: "AWS What's New"
+        url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"
       - name: "Google Cloud Blog"
         url: "https://docs.cloud.google.com/feeds/gcp-release-notes.xml"
       # The old azure.microsoft.com/en-us/updates/feed/ address now serves an HTML page.
       - name: "Azure Updates"
         url: "https://www.microsoft.com/releasecommunications/api/v2/azure/rss"
+      - name: "PostgreSQL News"
+        url: "https://www.postgresql.org/news.rss"
+      # ── Regulacje PL/UE & CERT (Prawo.pl i UODO nie wystawiają natywnego RSS) ─
+      - name: "CERT Polska"
+        url: "https://cert.pl/rss.xml"
+      - name: "EDPB News"
+        url: "https://edpb.europa.eu/feed/news_en"
       # ── JVM Ecosystem ────────────────────────────────────────────────────
       - name: "Inside.java"
         url: "https://inside.java/feed.xml"

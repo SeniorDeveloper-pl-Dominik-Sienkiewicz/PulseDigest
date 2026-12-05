@@ -18,7 +18,7 @@ class TrendMemoryTest {
 
     private static Signal signal(String topicKey, SignalRank rank) {
         DigestItem item = new DigestItem("Title", "https://example.com/" + topicKey, "GitHub",
-                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey);
+                "AI/LLM", "RELEASE", 8, 10, "Summary", null, topicKey, null, null, null);
         return TestModels.signal(item, rank, 100, List.of(SourceDomain.CODE));
     }
 
@@ -75,7 +75,7 @@ class TrendMemoryTest {
     @Test
     void signalsWithoutACorrelationKeyAreLeftUnannotated() {
         DigestItem item = new DigestItem("Title", "https://example.com/x", "GitHub",
-                null, "RELEASE", 8, 10, "Summary", null, null);
+                null, "RELEASE", 8, 10, "Summary", null, null, null, null, null);
         Signal blank = TestModels.signal(item, SignalRank.WEAK, 40, List.of(SourceDomain.CODE));
 
         List<Signal> annotated = TrendMemory.annotate(List.of(blank), List.of(edition(JUN_22, "mcp")));

@@ -25,8 +25,8 @@ final class PromptItemSelector {
     private static final int CAP_GITHUB      = 10;
     private static final int CAP_ARXIV       = 8;
     private static final int CAP_RELEASES    = 10;
-    private static final int CAP_HF          = 8;
-    private static final int CAP_PRODUCTHUNT = 6;
+    private static final int CAP_HF          = 4;
+    private static final int CAP_PRODUCTHUNT = 3;
     // Security is a background topic for this audience (JVM / Python-AI / Cloud-Native): keep the
     // deterministic intake small so generic advisory feeds cannot crowd out priority content.
     // Stack-relevant advisories still surface — the LLM scores them on merit (see system-prompt.txt).

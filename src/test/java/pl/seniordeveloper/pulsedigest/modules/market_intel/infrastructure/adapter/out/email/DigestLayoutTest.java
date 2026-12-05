@@ -172,7 +172,8 @@ class DigestLayoutTest {
 
     private static DigestItem item(String title, String url, String source, String category,
                                    String type, int score, String topicKey) {
-        return new DigestItem(title, url, source, category, type, score, null, "summary", "why", topicKey);
+        return new DigestItem(title, url, source, category, type, score, null, "summary", "why",
+                topicKey, null, null, null);
     }
 
     private static Signal critical(DigestItem item) {

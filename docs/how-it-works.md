@@ -8,7 +8,7 @@ it collects never reaches the inbox — that is the point.
 Twitter/X             ──┐
 Hacker News             ┤
 GitHub                  ┤
-RSS feeds (30)          ┤
+RSS feeds (29)          ┤
 Reddit (8 subs)         ┤
 arXiv                   ┤
 GitHub Releases         ┤

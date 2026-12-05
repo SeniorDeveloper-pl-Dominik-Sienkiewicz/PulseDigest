@@ -26,7 +26,7 @@ class SourceYieldServiceTest {
 
     private static Signal topic(String source, SignalRank rank) {
         DigestItem item = new DigestItem("Title", "https://example.com/" + source + rank, source,
-                "AI/LLM", "RELEASE", 8, 10, "Summary", null, "t-" + source + rank);
+                "AI/LLM", "RELEASE", 8, 10, "Summary", null, "t-" + source + rank, null, null, null);
         return TestModels.signal(item, rank, 100, List.of(SourceDomain.CODE));
     }
 
@@ -86,7 +86,7 @@ class SourceYieldServiceTest {
     @Test
     void topicsWithoutASourceAreIgnoredRatherThanBucketedUnderTheEmptyString() {
         DigestItem sourceless = new DigestItem("Title", "https://example.com/x", null,
-                "AI/LLM", "RELEASE", 8, 10, "Summary", null, "t");
+                "AI/LLM", "RELEASE", 8, 10, "Summary", null, "t", null, null, null);
         PastEdition edition = TestModels.pastEdition(RUN,
                 List.of(TestModels.signal(sourceless, SignalRank.CRITICAL, 100, List.of(SourceDomain.CODE))));
 

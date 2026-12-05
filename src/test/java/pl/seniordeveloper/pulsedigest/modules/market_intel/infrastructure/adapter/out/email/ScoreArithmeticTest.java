@@ -71,6 +71,6 @@ class ScoreArithmeticTest {
 
     private static DigestItem topicItem(String source, String category, String topicKey) {
         return new DigestItem("title", "http://example.com/" + Math.abs((source + topicKey).hashCode()),
-                source, category, "TYPE", 5, 0, "summary", null, topicKey);
+                source, category, "TYPE", 5, 0, "summary", null, topicKey, null, null, null);
     }
 }

@@ -104,7 +104,7 @@ class SupabaseReportHistoryAdapterIT {
 
     private static PersistedReport edition(String jobId, Instant generatedAt, String topicKey, SignalRank rank) {
         DigestItem item = new DigestItem("Title", "https://example.com/" + topicKey, "GitHub",
-                "AI/LLM", "RELEASE", 8, 10, "sum", null, topicKey);
+                "AI/LLM", "RELEASE", 8, 10, "sum", null, topicKey, null, null, null);
         ReportData data = TestModels.reportData("preview", "editorial", List.of("insight"), List.of(item),
                 List.of(TestModels.signal(item, rank, 120, List.of(SourceDomain.CODE))));
         return TestModels.persistedReport(data, jobId, generatedAt, 1, 0, 0);
