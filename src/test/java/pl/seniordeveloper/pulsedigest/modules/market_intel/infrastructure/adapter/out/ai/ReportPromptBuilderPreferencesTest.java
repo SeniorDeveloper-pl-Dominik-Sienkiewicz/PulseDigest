@@ -6,6 +6,7 @@ import pl.seniordeveloper.pulsedigest.testing.ResearchResults;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.HackerNewsPost;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ProfileHypothesis;
@@ -47,7 +48,9 @@ class ReportPromptBuilderPreferencesTest {
                 new DedupProperties(true, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(categoryVotes), new FeedbackProperties(feedbackEnabled, 30, "", ""),
                 candidates -> Map.of(), new PreScoringProperties(false, 50),
-                profileStore(profile), new ReaderProfilePolicy(true, 10, 7, 60));
+                profileStore(profile), new ReaderProfilePolicy(true, 10, 7, 60),
+                new ShortlistArticleEnricher(url -> Optional.empty(),
+                        new ArticleFetchPolicy(false, 15, 3000, 200, 10), Runnable::run));
     }
 
     // --- C16: the living reader model, injected as a system-prompt addendum ---

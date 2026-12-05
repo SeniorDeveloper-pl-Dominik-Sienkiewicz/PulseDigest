@@ -15,10 +15,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketIntelJobTracker;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.command.GenerateMarketReportProcessor;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.command.GenerateMarketReportService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.FeedbackNudgePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReportHistoryPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ResearchPolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ArticleContentPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EditionArchivePort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EditionInputPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EmailDeliveryPort;
@@ -123,6 +125,7 @@ class PulseDigestContextIT {
         assertThat(context.getBeanNamesForType(EditionArchivePort.class)).hasSize(1);
         assertThat(context.getBeanNamesForType(RunSummaryPort.class)).hasSize(1);
         assertThat(context.getBeanNamesForType(EditionInputPort.class)).hasSize(1);
+        assertThat(context.getBeanNamesForType(ArticleContentPort.class)).hasSize(1);
     }
 
     @Test
@@ -131,6 +134,7 @@ class PulseDigestContextIT {
         assertThat(context.getBean(FeedbackNudgePolicy.class)).isNotNull();
         assertThat(context.getBean(ReportHistoryPolicy.class)).isNotNull();
         assertThat(context.getBean(ReaderProfilePolicy.class)).isNotNull();
+        assertThat(context.getBean(ArticleFetchPolicy.class)).isNotNull();
     }
 
     /**

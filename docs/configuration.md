@@ -17,7 +17,7 @@ The keys currently accepting `${ENV}`:
 variable itself never changed) · `TWITTER_BEARER_TOKEN` · `RESEND_API_KEY` · `DIGEST_FROM_EMAIL` ·
 `DIGEST_TO_EMAIL` · `PRODUCTHUNT_DEVELOPER_TOKEN` · `YOUTUBE_API_KEY` · `GITHUB_API_TOKEN` ·
 `REDDIT_CLIENT_ID` · `REDDIT_CLIENT_SECRET` ·
-`FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · plus the three Supabase datasource
+`FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · `FIRECRAWL_BASE_URL` · `FIRECRAWL_API_KEY` · plus the three Supabase datasource
 keys (`SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, `SUPABASE_DB_PASSWORD`).
 
 Tuning thresholds — min-score, lookback windows, limits — are **not** env-overridable by
@@ -83,6 +83,13 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `twitter.max-calls-per-run`    | `10`                     | Hard ceiling on X API search calls per run (config-drift budget guard) |
 | `report.pre-scoring.enabled`   | `true`                   | gpt-4o-mini triage of prompt candidates before the gpt-4o call |
 | `report.pre-scoring.keep`      | `50`                     | How many of the ~100 selected items reach gpt-4o (pre-score ≥ 90 is immune) |
+| `report.article-fetch.enabled` | `true`                   | Fetch full article text for shortlisted items before synthesis (`ArticleContentPort`) |
+| `report.article-fetch.max-items` | `15`                   | Maximum number of top shortlisted items to deep-fetch per run |
+| `report.article-fetch.max-chars` | `3000`                 | Hard character cap on extracted article text wrapped in `<untrusted_article>` |
+| `report.article-fetch.min-chars` | `200`                  | Minimum plain-text length below which an HTTP 200 page is treated as an empty SPA shell |
+| `report.article-fetch.timeout-seconds` | `10`             | Per-article HTTP/Firecrawl fetch timeout in seconds |
+| `report.article-fetch.firecrawl.base-url` | `${FIRECRAWL_BASE_URL:}` | Optional Firecrawl base URL used only when plain HTTP returns 403/429 or an empty SPA shell |
+| `report.article-fetch.firecrawl.api-key` | `${FIRECRAWL_API_KEY:}` | Optional Bearer token for Firecrawl `/v1/scrape` |
 | `report.history.enabled`       | `true`                   | Read past editions back from `reports` (trend memory, weekly recap, yield ledger) |
 | `report.history.lookback-days` | `28`                     | How far back report history is read (≈ 8 editions at Mon/Thu) |
 | `report.scoring.cross-source-threshold` | `3`           | Distinct source domains required for 🔴 (F2's open experiment: try 2) |

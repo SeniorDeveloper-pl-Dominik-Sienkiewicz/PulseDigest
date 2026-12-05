@@ -16,12 +16,14 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.OpenAiPropert
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.metrics.CostCeiling;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.metrics.LlmUsageMeter;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.http.ExternalRestClients;
-import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PromptItemMeta;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ExtractedArticle;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.QuotaSignals;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EditionProvenance;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportData;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ResearchResult;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.LlmSynthesisPort;
+import pl.seniordeveloper.pulsedigest.shared.util.UrlCanonicalizer;
 
 import java.time.Duration;
 import java.util.List;
@@ -167,7 +169,7 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
             logUsage(model, response.usage());
             String jsonContent = extractContent(response);
             ReportData report = rejoinMetadata(
-                    objectMapper.readValue(jsonContent, ReportData.class), payload.inputMeta());
+                    objectMapper.readValue(jsonContent, ReportData.class), payload);
             log.info("Digest wygenerowany przez {} | {} insights | {} itemów", model,
                     report.topInsights() != null ? report.topInsights().size() : 0,
                     report.items() != null ? report.items().size() : 0);
@@ -190,9 +192,10 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
      * {@code llm.output.rejected} is the signal that the model — or someone's injected text — started
      * fabricating URLs.
      */
-    private static ReportData rejoinMetadata(ReportData report, Map<String, PromptItemMeta> inputMeta) {
+    private static ReportData rejoinMetadata(ReportData report, PromptPayload payload) {
         int returned = report.items() != null ? report.items().size() : 0;
-        ReportData rejoined = report.withRejoinedMetadata(inputMeta);
+        ReportData rejoined = applyContentVerification(
+                report.withRejoinedMetadata(payload.inputMeta()), payload.extractedArticles());
         int kept = rejoined.items() != null ? rejoined.items().size() : 0;
         int rejected = returned - kept;
         if (rejected > 0) {
@@ -202,6 +205,18 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
         }
         Metrics.counter("llm.output.rejoined").increment(kept);
         return rejoined;
+    }
+
+    private static ReportData applyContentVerification(
+            ReportData report, Map<String, ExtractedArticle> extractedArticles) {
+        if (report.items() == null || report.items().isEmpty()) {
+            return report;
+        }
+        List<DigestItem> verified = report.items().stream()
+                .map(item -> item.withContentVerified(
+                        extractedArticles.containsKey(UrlCanonicalizer.canonicalize(item.url()))))
+                .toList();
+        return report.withItems(verified);
     }
 
     /**

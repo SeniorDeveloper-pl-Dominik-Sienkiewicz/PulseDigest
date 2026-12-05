@@ -63,6 +63,7 @@ public class ReportPromptBuilder {
     private final PreScoringProperties preScoringProperties;
     private final ReaderProfilePort readerProfilePort;
     private final ReaderProfilePolicy readerProfilePolicy;
+    private final ShortlistArticleEnricher shortlistArticleEnricher;
 
     /**
      * The system prompt, pointed at by configuration rather than hard-wired (N39).
@@ -160,7 +161,9 @@ public class ReportPromptBuilder {
         ).forEach(all::addAll);
 
         all = filterAlreadyPublished(all);
-        List<Map<String, Object>> payload = preScore(PromptItemSelector.selectTopItems(all, totalCap));
+        List<Map<String, Object>> shortlisted = preScore(PromptItemSelector.selectTopItems(all, totalCap));
+        ShortlistArticleEnricher.EnrichmentResult enriched = shortlistArticleEnricher.enrich(shortlisted);
+        List<Map<String, Object>> payload = enriched.items();
 
         try {
             String json = objectMapper.writeValueAsString(payload);
@@ -187,7 +190,8 @@ public class ReportPromptBuilder {
             return new PromptPayload(
                     alreadyPublishedBlock() + readerPreferencesBlock()
                             + "Oto posty z ostatnich kilku dni:\n\n" + json,
-                    inputMetaOf(payload));
+                    inputMetaOf(payload),
+                    enriched.extractedArticles());
         } catch (JsonProcessingException e) {
             log.error("Błąd serializacji payloadu: {}", e.getMessage());
             return new PromptPayload("Oto posty z ostatnich kilku dni:\n\n[]", Map.of());

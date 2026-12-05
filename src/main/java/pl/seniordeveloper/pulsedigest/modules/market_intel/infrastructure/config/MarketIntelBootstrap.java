@@ -3,6 +3,7 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.infrastructure.confi
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.EolPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EolNotice;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.DeliveryGuardPolicy;
@@ -19,6 +20,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.Re
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ScoringPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SourceFloorPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SourceDomain;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ArticleFetchProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.EolProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.DeliveryProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.FeedbackProperties;
@@ -172,5 +174,11 @@ public class MarketIntelBootstrap {
     ReaderProfilePolicy readerProfilePolicy(ReaderProfileProperties profile) {
         return new ReaderProfilePolicy(profile.enabled(), profile.minVotes(),
                 profile.refreshDays(), profile.hypothesisTtlDays());
+    }
+
+    @Bean
+    ArticleFetchPolicy articleFetchPolicy(ArticleFetchProperties props) {
+        return new ArticleFetchPolicy(props.enabled(), props.maxItems(),
+                props.maxChars(), props.minChars(), props.timeoutSeconds());
     }
 }

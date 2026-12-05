@@ -19,6 +19,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.metrics.CostCeiling;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.metrics.LlmUsageMeter;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.OpenAiProperties;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ExtractedArticle;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PromptItemMeta;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportData;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ResearchResult;
@@ -91,6 +92,7 @@ class GptSynthesisAdapterIT {
 
         assertThat(report.emailPreview()).isEqualTo("Preview");
         assertThat(report.items()).hasSize(1);
+        assertThat(report.items().getFirst().contentVerified()).isTrue();
         wireMock.verify(postRequestedFor(urlPathEqualTo("/chat/completions"))
                 // N22: a named schema in strict mode replaced "give me some JSON". The assertion
                 // moved with the behaviour it was pinning, which is the thing that changed.
@@ -373,6 +375,8 @@ class GptSynthesisAdapterIT {
         /** Exactly one URL was sent to the model — anything else in the output is not from the prompt. */
         private static final Map<String, PromptItemMeta> INPUT_META =
                 Map.of("https://example.com", new PromptItemMeta("GitHub Releases", 42));
+        private static final Map<String, ExtractedArticle> EXTRACTED = Map.of(
+                "https://example.com", new ExtractedArticle("https://example.com", "Full text", null, 200, "http"));
 
         private StubPromptBuilder() {
             super(new ObjectMapper(), noPublishedHistory(),
@@ -385,7 +389,11 @@ class GptSynthesisAdapterIT {
                     new pl.seniordeveloper.pulsedigest.shared.infrastructure.config.PreScoringProperties(false, 50),
                     noReaderProfile(),
                     new pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy
-                            .ReaderProfilePolicy(false, 10, 7, 60));
+                            .ReaderProfilePolicy(false, 10, 7, 60),
+                    new ShortlistArticleEnricher(url -> java.util.Optional.empty(),
+                            new pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy
+                                    .ArticleFetchPolicy(false, 15, 3000, 200, 10),
+                            Runnable::run));
         }
 
         private static pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ReaderProfilePort
@@ -457,12 +465,12 @@ class GptSynthesisAdapterIT {
 
         @Override
         public PromptPayload buildPrompt(ResearchResult research) {
-            return new PromptPayload("user prompt", INPUT_META);
+            return new PromptPayload("user prompt", INPUT_META, EXTRACTED);
         }
 
         @Override
         public PromptPayload buildPrompt(ResearchResult research, int totalCap) {
-            return new PromptPayload("capped prompt " + totalCap, INPUT_META);
+            return new PromptPayload("capped prompt " + totalCap, INPUT_META, EXTRACTED);
         }
     }
 }

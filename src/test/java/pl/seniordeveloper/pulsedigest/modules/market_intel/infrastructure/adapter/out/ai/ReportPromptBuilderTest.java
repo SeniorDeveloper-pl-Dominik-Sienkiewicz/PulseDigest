@@ -31,6 +31,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Software
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.FeedbackPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.PreScoringPort;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.PublishedUrlsPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ReaderProfilePort;
@@ -62,7 +63,8 @@ class ReportPromptBuilderTest {
                 new DedupProperties(true, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(downvotedUrls), new FeedbackProperties(true, 30, "", ""),
                 noPreScoring(), new PreScoringProperties(false, 50),
-                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60));
+                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60),
+                disabledEnricher());
     }
 
     private ReportPromptBuilder builderWithTitles(List<String> publishedTitles) {
@@ -70,7 +72,13 @@ class ReportPromptBuilderTest {
                 new DedupProperties(true, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(Set.of()), new FeedbackProperties(true, 30, "", ""),
                 noPreScoring(), new PreScoringProperties(false, 50),
-                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60));
+                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60),
+                disabledEnricher());
+    }
+
+    private static ShortlistArticleEnricher disabledEnricher() {
+        return new ShortlistArticleEnricher(url -> java.util.Optional.empty(),
+                new ArticleFetchPolicy(false, 15, 3000, 200, 10), Runnable::run);
     }
 
     /** ReaderProfilePort test double — no profile; the reader model is exercised in its own test class. */
@@ -228,7 +236,8 @@ class ReportPromptBuilderTest {
                 new DedupProperties(true, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(Set.of()), new FeedbackProperties(true, 30, "", ""),
                 noPreScoring(), new PreScoringProperties(false, 50),
-                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60));
+                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60),
+                disabledEnricher());
 
         String prompt = builder.buildUserPrompt(researchWithEverySource());
 
@@ -315,7 +324,8 @@ class ReportPromptBuilderTest {
                 new DedupProperties(false, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(Set.of()), new FeedbackProperties(false, 30, "", ""),
                 noPreScoring(), new PreScoringProperties(false, 50),
-                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60));
+                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60),
+                disabledEnricher());
 
         assertThat(builder.buildUserPrompt(researchWithEverySource())).doesNotContain("JUŻ OPUBLIKOWANE");
     }
@@ -329,7 +339,8 @@ class ReportPromptBuilderTest {
                 new DedupProperties(true, 10), new InterestProfileProperties("Test Persona", List.of("java")),
                 feedbackPort(Set.of()), new FeedbackProperties(true, 30, "", ""),
                 dismissive, new PreScoringProperties(true, 3),
-                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60));
+                noReaderProfile(), new ReaderProfilePolicy(false, 10, 7, 60),
+                disabledEnricher());
 
         List<Map<String, Object>> payload = payload(builder.buildUserPrompt(researchWithEverySource()));
 

@@ -416,6 +416,18 @@ report:
     enabled: true
     keep: 50
 
+  # Shortlist Deep Fetch: pobiera pełną treść dla top `max-items` po pre-scoringu (RestClient + Jsoup),
+  # z opcjonalnym fallbackiem na Firecrawl przy 403/429 lub pustym SPA.
+  article-fetch:
+    enabled: true
+    max-items: 15
+    max-chars: 3000
+    min-chars: 200
+    timeout-seconds: 10
+    firecrawl:
+      base-url: "${FIRECRAWL_BASE_URL:}"
+      api-key: "${FIRECRAWL_API_KEY:}"
+
   # Żywy Model Czytelnika: raz w tygodniu gpt-4o-mini destyluje z głosów 👍/👎 kilka datowanych,
   # udowodnionych hipotez o czytelniku. Każda liczba niżej to bariera przed dryfem profilu:
   # min-votes = nie modeluj czytelnika z szumu; refresh-days = jeden call mini na tydzień, nie na bieg;

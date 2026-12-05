@@ -149,6 +149,7 @@ sequenceDiagram
         Run->>AI: re-distil the reader profile, at most weekly (gpt-4o-mini)
         Run->>DB: URLs already published (10 days)
         Run->>AI: pre-score with gpt-4o-mini, keep the top 50
+        Run->>Src: deep-fetch top 15 shortlisted articles (Jsoup, optional Firecrawl)
         Run->>AI: synthesise with gpt-4o (fallback gpt-4o-mini)
         Run->>AI: self-critique and embeddings, logged only
         Run->>DB: past editions (28 days) for trend memory
@@ -242,6 +243,7 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/bluesky" alt="Bluesky" height="16"> Bluesky | Posts by 5 handles, minus excluded automated accounts | Public AppView `app.bsky.feed.getAuthorFeed` | On |
 | <img src="https://cdn.simpleicons.org/mastodon" alt="Mastodon" height="16"> Mastodon | 5 hashtags on fosstodon.org | REST `/api/v1/timelines/tag/{tag}` | On |
 | AI-lab blogs | Anthropic News and Engineering, the Claude blog, the Google Gemini blog and the OpenAI developer blog | HTML pages parsed per site (embedded Sanity data, JSON-LD) | On |
+| Firecrawl | Optional fallback for shortlisted articles returning HTTP 403/429 or empty SPA shells | REST `POST /v1/scrape` | Only when `FIRECRAWL_BASE_URL` is set; plain HTTP + Jsoup runs otherwise |
 | confs.tech | Calls for Papers closing within 120 days, in 5 topics | JSON from `tech-conferences/conference-data` on raw.githubusercontent.com | On (`report.call-for-papers.enabled`) |
 | <img src="https://cdn.simpleicons.org/x/000000/ffffff" alt="X" height="16"> X | Posts by 24 accounts and 4 topic queries | API v2 search, bearer token | Off (`report.sources.disabled`, K7) |
 | Maven Central | Release radar for the reader's own dependencies | REST `search.maven.org` | Enabled, but no request: `report.dependency-profile` is empty |

@@ -4,6 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.LabAnnouncementsProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ArticleFetchProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ArxivProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.CncfLandscapeProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ConferenceTalksProperties;
@@ -83,7 +84,8 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.TwitterProper
         CallForPapersProperties.class,
         SectionsProperties.class,
         SemanticClusteringProperties.class,
-        SocialProperties.class
+        SocialProperties.class,
+        ArticleFetchProperties.class
 })
 public final class PulseDigestApplication {
 
