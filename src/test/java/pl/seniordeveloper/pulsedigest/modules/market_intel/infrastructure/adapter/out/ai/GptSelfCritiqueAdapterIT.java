@@ -165,6 +165,38 @@ class GptSelfCritiqueAdapterIT {
                 .withRequestBody(containing("https://example.com/first")));
     }
 
+    @Test
+    void theRequestUsesStrictJsonSchemaAndIncludesKillListWithSignalAndAction() {
+        stubCritique("{\"cuts\":[]}");
+        DigestItem richItem = new DigestItem(
+                "DORA compliance update",
+                "https://example.com/dora",
+                "WebSearch/regulatory",
+                "Regulatory/PL-EU",
+                "REGULATORY",
+                8,
+                10,
+                "KNF published new incident reporting timelines.",
+                null,
+                "dora-reporting",
+                "Concrete B2B signal for Polish fintech vendors.",
+                "Verify DORA compliance checklist for fintech clients.",
+                true);
+
+        adapter.critique(List.of(richItem));
+
+        wireMock.verify(1, postRequestedFor(urlPathEqualTo("/chat/completions"))
+                .withRequestBody(containing("\"type\":\"json_schema\""))
+                .withRequestBody(containing("\"name\":\"pulsedigest_self_critique\""))
+                .withRequestBody(containing("\"strict\":true"))
+                .withRequestBody(containing("KILL LIST"))
+                .withRequestBody(containing("alpha/beta"))
+                .withRequestBody(containing("Concrete B2B signal for Polish fintech vendors."))
+                .withRequestBody(containing("Verify DORA compliance checklist for fintech clients.")));
+        wireMock.verify(0, postRequestedFor(urlPathEqualTo("/chat/completions"))
+                .withRequestBody(containing("https://example.com/dora")));
+    }
+
     private void stubCritique(String content) {
         wireMock.stubFor(post(urlPathEqualTo("/chat/completions"))
                 .willReturn(aResponse().withStatus(200)

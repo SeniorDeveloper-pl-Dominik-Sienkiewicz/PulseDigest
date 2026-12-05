@@ -55,6 +55,16 @@ final class LlmResponseSchemas {
         return object(properties);
     }
 
+    /** Self-critique: indices to cut and a one-sentence reason per cut, with no URL field. */
+    static Map<String, Object> selfCritiqueSchema() {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("i", type(TYPE_INTEGER));
+        entry.put("why", type(TYPE_STRING));
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("cuts", array(object(entry)));
+        return object(properties);
+    }
+
     /** The {@code response_format} block for a named schema, in strict mode. */
     static Map<String, Object> responseFormat(String name, Map<String, Object> schema) {
         // LinkedHashMap, not Map.of: the request body is asserted on in tests and read by humans in

@@ -87,6 +87,19 @@ class LlmResponseSchemasTest {
         assertThat(((Map<String, Object>) entry.get("properties")).keySet()).containsExactly("i", "s");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void theSelfCritiqueSchemaIsStrictAndCarriesIndicesAndReasonsWithoutUrls() {
+        Map<String, Object> schema = LlmResponseSchemas.selfCritiqueSchema();
+        Map<String, Object> cuts = (Map<String, Object>) ((Map<String, Object>) schema.get("properties")).get("cuts");
+        Map<String, Object> entry = (Map<String, Object>) cuts.get("items");
+
+        assertThat(schema).containsEntry("additionalProperties", false);
+        assertThat(entry).containsEntry("additionalProperties", false);
+        assertThat(((Map<String, Object>) entry.get("properties")).keySet()).containsExactly("i", "why");
+        assertThat((List<String>) entry.get("required")).containsExactlyInAnyOrder("i", "why");
+    }
+
     private static String jsonName(RecordComponent component) {
         var annotation = component.getAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
         if (annotation == null) {
