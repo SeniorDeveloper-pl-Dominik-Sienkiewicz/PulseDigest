@@ -1,6 +1,6 @@
 # How it works
 
-The pipeline runs twice a week (Mon/Thu), fetches from 16 sources in
+The pipeline runs twice a week (Mon/Thu), fetches from 17 sources in
 parallel, scores what it collects, and delivers a prioritized digest. Most of what
 it collects never reaches the inbox — that is the point.
 
@@ -12,20 +12,21 @@ RSS feeds (29)          ┤
 Reddit (8 subs)         ┤
 arXiv                   ┤
 GitHub Releases         ┤
-Hugging Face Hub        ├─► MarketResearchService ─► GPT-4o synth ──► Supabase save ─► Resend email
-Product Hunt            ┤   (parallel fetch,         (score 1-10,
-GitHub Advisories       ┤    URL canonicalization,    category, type,
+Hugging Face Hub        ├─► MarketResearchService ─► GPT-4o synth ──► Quality Gate ──► Supabase save ─► Resend email
+Product Hunt            ┤   (parallel fetch,         (score 1-10,     (404/410 &
+GitHub Advisories       ┤    URL canonicalization,    category, type,  stale WebSearch)
 OpenJDK JEP             ┤    2-10 day window)         editorial, PL)
 CNCF Landscape          ┤
 Tech Radar              ┤
 YouTube Conferences     ┤
 AI-lab announcements    ┤
-Social (Bsky/Mastodon)  ┘
+Social (Bsky/Mastodon)  ┤
+Web Search (Tavily/Gem) ┘
 ```
 
 ## Stages
 
-1. **Fetch** — 16 sources run in parallel via Virtual Threads (`CompletableFuture`) with per-source deadlines, shared HTTP connect/read timeouts, and automatic retry for 429/5xx responses on `GET` (honoring the server's `Retry-After` header, with jitter so parallel fetches don't retry in lock-step). A `POST` is retried only when it carries an `Idempotency-Key`, because a `POST` whose response was lost may already have taken effect: the seven unkeyed `POST` adapters (Product Hunt's GraphQL and the six OpenAI calls) get one attempt, while the Resend mail sends, which carry a key, keep their retry. A 429 whose body says the **budget is depleted** (`insufficient_quota`, `CreditsDepleted`, `Payment Required`) is not retried at all — that is a billing state, and no backoff can fix it; only plain throttling earns a retry. Each source filters to its **configured lookback window** (≈104h for fresh news, up to 10 days for slow sources), sized to the longest gap between runs (Thu→Mon, 96h) plus margin, so every run covers the whole range since the previous report and nothing slips between them; the resulting overlap is removed by cross-edition dedup, not by narrowing the window. It records a source-health entry. Every lookback is config-driven (no hidden hardcoded 24h windows).
+1. **Fetch** — 17 sources run in parallel via Virtual Threads (`CompletableFuture`) with per-source deadlines, shared HTTP connect/read timeouts, and automatic retry for 429/5xx responses on `GET` (honoring the server's `Retry-After` header, with jitter so parallel fetches don't retry in lock-step). A `POST` is retried only when it carries an `Idempotency-Key`, because a `POST` whose response was lost may already have taken effect: the unkeyed `POST` adapters (Product Hunt's GraphQL, Tavily, Gemini, Firecrawl, and the OpenAI calls) get one attempt, while the Resend mail sends, which carry a key, keep their retry. A 429 whose body says the **budget is depleted** (`insufficient_quota`, `CreditsDepleted`, `Payment Required`) is not retried at all — that is a billing state, and no backoff can fix it; only plain throttling earns a retry. Each source filters to its **configured lookback window** (≈104h for fresh news, up to 10 days for slow sources), sized to the longest gap between runs (Thu→Mon, 96h) plus margin, so every run covers the whole range since the previous report and nothing slips between them; the resulting overlap is removed by cross-edition dedup, not by narrowing the window. It records a source-health entry. Every lookback is config-driven (no hidden hardcoded 24h windows). `WebSearchAdapter` queries Tavily and Gemini Google Search Grounding in parallel across configured pools (`REGULATORY`, `MARKET`, `TECH`), degrading gracefully when either or both keys are absent.
 
 2. **Canonicalize URLs** — strip tracking params (`utm_*`, `fbclid`, `gclid`, etc.) right after fetch, before the LLM sees anything. Prevents duplicate items from the same article via different campaigns and avoids leaking our UTMs to advertisers when readers click.
 
@@ -96,14 +97,9 @@ there.
 reader a line; a wrong merge invents a corroboration, and therefore a critical trend, out of two
 unrelated articles. Similarity is measured against each cluster's seed rather than any member, so a
 chain of near-misses cannot become one story, and a cluster larger than the cap is rejected whole.
-   **A second opinion, not yet trusted** (N23). After synthesis, one cheap call asks which items a
-senior engineer would find useless — the failure a per-item rubric structurally cannot see is an
-edition where everything is individually defensible and the whole is boring. It ships in **shadow
-mode**: the verdict is logged item by item with its reason and the edition goes out unchanged. A few
-editions of that log are what the decision to enforce should be made on, because a second model
-opinion can be confidently wrong and an edition stripped by an uncalibrated critic is worse than a
-dull one. A critique that would cut more than half the edition is rejected outright — that is
-disagreement with the edition, not critique of it.
+   **Quality Gate** — immediately after synthesis URL canonicalization and before self-critique or scoring, `EditionQualityGateService` applies deterministic hard drops against deep-fetch metadata (`ExtractedArticle`): any item whose origin returned HTTP `404` or `410` is dropped (`reason=dead_url`), and any `WebSearch/*` item whose verified `publishedAt` extracted from the page is older than `report.web-search.lookback-days` is dropped (`reason=stale_date`; if `publishedAt` could not be extracted from the page, the item is kept). It also logs the surviving Tech vs Market/Regulatory balance, empty slots, and total summary word count.
+
+   **A second opinion, not yet trusted** (N23). After the quality gate, one cheap call (`GptSelfCritiqueAdapter` with strict `json_schema` output) evaluates `title`, `summary`, `signal`, and `action` against the **Kill List** (alpha/beta tools without production adoption, bare LLM benchmarks without a ≥2x cost/architecture leap, X/LinkedIn drama, SaaS ideas without B2B demand, empty `signal` clichés, and thematic duplicates). It ships in **shadow mode** (`enforcing: false`): the verdict is logged item by item with its reason and the edition goes out unchanged. A few editions of that log are what the decision to enforce should be made on, because a second model opinion can be confidently wrong and an edition stripped by an uncalibrated critic is worse than a dull one. A critique that would cut more than half the edition is rejected outright — that is disagreement with the edition, not critique of it.
 
    **Grading itself** (N11, N20). `--retrospective` builds a quarterly edition from stored editions
 alone, with no live fetch, and its central section is the 🔴 badge graded against what happened:
@@ -115,7 +111,7 @@ scoreboard the graded system can influence is a press release.
 the already-published high-ranking items keep citing that this digest does not read. Capped at
 three, each requiring the items that justify it, and it **emits a report rather than changing
 configuration** — ADR-0002's friction stays, it just stops being the only thing proposing sources.
-   **Dates, not news** (N08). The end-of-life radar reads a configured table of support deadlines and renders anything already past, plus anything inside `report.eol.warn-within-months`. It is the one class of item no feed can deliver: nothing happened, a date arrived — so nothing triggers an article, and the reader finds out from a CVE instead. Because the table is hand-kept, every rendering carries the date it was last verified and flags itself once that is over 180 days old; a stale table that looks authoritative is worse than no table. The radar runs after scoring and attaches to the report separately, so a deadline never competes with the stories for a slot.
+   **Dates & deterministic radars, not news** (N08). Three deterministic radars run after scoring and attach to the report separately, so they never compete with stories for a slot: `EolRadarService` reads a configured table of support deadlines (with mandatory `valid-as-of` staleness warning after 180 days), `RegulatoryRadarService` tracks curated PL/EU compliance milestones (EU AI Act, DORA, NIS2, CRA, KSeF, also with `valid-as-of`), and `StackSecurityRadarService` queries OSV.dev (`api.osv.dev/v1/querybatch`) for deterministic vulnerabilities and patch versions matching the reader's pinned `dependency-profile`.
 
    **Replaying an edition.** `java -jar app.jar --replay=<jobId>` re-scores a past edition with today's rubric and prints an item-by-item diff of what would have changed. It sends nothing, writes nothing and costs nothing, because the rubric — scoring, the cross-source rule, source weights, the preference multiplier — is deterministic and operates on items the edition already published. Replaying the *prompt* has its own flag, `--replay-prompt=<jobId>`, because it spends a real synthesis call every time: the rubric replay is the one you run in a loop while tuning scoring, so making them one flag would have made the common case the expensive one. It re-runs the current prompt over the stored input, prints the estimated prompt tokens and cost **before** the call, and diffs the result against what shipped — naming the source of every item that appeared or disappeared, since "which source dropped out" is the question two bare lists leave unanswered. Unlike the rubric replay it is not deterministic, so a difference is evidence to read rather than an assertion to trust.
 
@@ -152,6 +148,7 @@ in [`application.yaml`](../src/main/resources/application.yaml), with the tunabl
 | YouTube Conferences | YouTube Data API search across a few conference channels | API key optional; sorted by recency, pre-LLM intake capped as a background source |
 | AI-lab announcements | Official lab blogs and newsrooms via three scrape strategies: **SANITY** — `anthropic.com/news`, `anthropic.com/engineering` (inline Sanity CMS data); **JSONLD** — `claude.com/blog`, `blog.google/.../gemini/` (listing → per-post `datePublished`); **OPENAI_DEV** — `developers.openai.com/blog` (cards inline) | **Highest-signal source** for AI model and product news — carries a very high engagement score into the prompt so it is never trimmed. Stateless (no DB). A failing strategy is skipped; only a total outage marks the source FAILED |
 | Social (Bluesky + Mastodon) | Bluesky AppView author-feeds (public, no auth) for configured handles, plus Mastodon hashtag timelines on one instance (public) | Free-source recovery of CV-relevant signal trimmed off the X budget. One merged "Social" source; each network degrades gracefully (FAILED only if both fail). Each network has its **own** like floor and no account may win more than `social.max-per-account` slots, and `social.excluded-authors` never wins any — see [configuration.md](configuration.md#why-the-social-floors-differ-k6) for the measurement that forced both. Tune `social.bluesky.handles` / `social.mastodon.hashtags` |
+| Web Search (Tavily + Gemini) | Hybrid web search across `REGULATORY`, `MARKET`, and `TECH` pools | Optional `TAVILY_API_KEY` and `GEMINI_API_KEY`; each provider degrades gracefully, and stale deep-fetched `WebSearch/*` hits are dropped post-synthesis by `EditionQualityGateService` |
 
 ## Categorization (two dimensions)
 
@@ -159,7 +156,7 @@ Each digest item is classified along **two orthogonal axes**.
 
 **Category** — *what topic area the item belongs to*
 
-`Java/JVM` · `AI/LLM` · `Cloud/DevOps` · `Security/Privacy` · `Architecture` · `Open Source` · `Research` · `Releases` · `Community` · `Other`
+`Java/JVM` · `AI/LLM` · `Cloud/DevOps` · `Regulatory/PL-EU` · `Market/B2B` · `Security/Privacy` · `Architecture` · `Open Source` · `Research` · `Releases` · `Community` · `Other`
 
 > **Editorial priority:** the four core areas — **JVM/Backend, Python-AI, AI/LLM, Containers & Cloud-Native** — must make up ≥ 80 % of items scored ≥ 7. `Security/Privacy` is a **background** topic, capped at 1 item and only when the CVE/advisory directly hits the audience's stack (Spring/Maven, PyPI, container runtime, Kubernetes/CNCF, cloud compute). Off-stack security is scored ≤ 3 or dropped. This is enforced at three layers: deterministic intake caps (`PromptItemSelector`), down-weighted source credibility (`SourceWeights`), and the LLM scoring rubric (`system-prompt.txt`).
 
