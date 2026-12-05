@@ -1,6 +1,7 @@
 package pl.seniordeveloper.pulsedigest.modules.market_intel.application.command;
 
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionDeliveryGuard;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionQualityGateService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RawCounts;
 
 import pl.seniordeveloper.pulsedigest.testing.ResearchResults;
@@ -20,6 +21,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceYie
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.TrendVelocityService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.WeeklyRecapService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.FeedbackNudgePolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.QualityGatePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReportHistoryPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SourceFloorPolicy;
@@ -445,7 +447,8 @@ class GenerateMarketReportProcessorTest {
                 // GenerateMarketReportProcessorSourceFloorTest.
                 new SourceFloorPolicy(3, 3),
                 new RegulatoryRadarService(new RegulatoryRadarPolicy(false, 6, null, List.of())),
-                new StackSecurityRadarService(profile -> List.of()));
+                new StackSecurityRadarService(profile -> List.of()),
+                new EditionQualityGateService(new QualityGatePolicy(7)));
     }
 
     /** An empty radar, not a bare mock: a null return would blow up {@code withDependencyReleases}. */

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.CalibrationService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionDeliveryGuard;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionQualityGateService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EolRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketIntelJobTracker;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RegulatoryRadarService;
@@ -24,6 +25,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.WeeklyRec
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.DeliveryGuardPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.EolPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.FeedbackNudgePolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.QualityGatePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReportHistoryPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SavedBacklogPolicy;
@@ -339,6 +341,7 @@ class GenerateMarketReportProcessorSourceFloorTest {
                 new ReportHistoryPolicy(true, 21),
                 new SourceFloorPolicy(FLOOR, SECTION_FLOOR),
                 new RegulatoryRadarService(new RegulatoryRadarPolicy(false, 6, null, List.of())),
-                new StackSecurityRadarService(profile -> List.of()));
+                new StackSecurityRadarService(profile -> List.of()),
+                new EditionQualityGateService(new QualityGatePolicy(7)));
     }
 }
