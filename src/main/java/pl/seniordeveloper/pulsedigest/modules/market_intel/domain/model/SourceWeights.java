@@ -38,7 +38,10 @@ public final class SourceWeights {
             Map.entry("RSS",                 0.45),
             Map.entry("Twitter/X",           0.40),
             Map.entry("Bluesky",             0.45),
-            Map.entry("Mastodon",            0.45)
+            Map.entry("Mastodon",            0.45),
+            Map.entry("WebSearch/regulatory", 0.80),
+            Map.entry("WebSearch/market",    0.70),
+            Map.entry("WebSearch",           0.65)
     );
 
     private static final double DEFAULT = 0.30;

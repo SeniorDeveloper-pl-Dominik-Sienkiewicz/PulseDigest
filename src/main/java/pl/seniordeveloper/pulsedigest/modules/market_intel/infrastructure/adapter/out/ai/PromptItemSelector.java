@@ -42,6 +42,8 @@ final class PromptItemSelector {
     // Official AI-lab announcements. Labs publish a handful of posts per lookback window, so the cap
     // is generous relative to the volume — it exists to bound a pathological scrape, not to ration.
     private static final int CAP_LABS        = 10;
+    private static final int CAP_WEB_SEARCH  = 15;
+    private static final int RESERVED_REGULATORY_MARKET_SLOTS = 8;
     static final int TOTAL_CAP               = 100;
 
     private PromptItemSelector() {
@@ -68,6 +70,7 @@ final class PromptItemSelector {
         List<Map<String, Object>> talks       = new ArrayList<>();
         List<Map<String, Object>> social      = new ArrayList<>();
         List<Map<String, Object>> labs        = new ArrayList<>();
+        List<Map<String, Object>> webSearch   = new ArrayList<>();
 
         // Ordered first-match-wins routing (preserves the original if/else-if precedence).
         // An item matching no route is dropped before the prompt — that silently swallowed every
@@ -88,7 +91,8 @@ final class PromptItemSelector {
                 new Route(s -> s.startsWith("CNCF"), cncf),
                 new Route(s -> s.equals("Tech Radar"), radar),
                 new Route(s -> s.startsWith("YouTube"), talks),
-                new Route(s -> s.equals("Bluesky") || s.equals("Mastodon"), social));
+                new Route(s -> s.equals("Bluesky") || s.equals("Mastodon"), social),
+                new Route(s -> s.startsWith("WebSearch"), webSearch));
 
         for (var item : all) {
             String src = (String) item.get("source");
@@ -120,6 +124,7 @@ final class PromptItemSelector {
         selected.addAll(topN(radar,       CAP_RADAR,       byEngagement));
         selected.addAll(topN(talks,       CAP_TALKS,       byEngagement));
         selected.addAll(topN(social,      CAP_SOCIAL,      byEngagement));
+        selected.addAll(topN(webSearch,   CAP_WEB_SEARCH,  byEngagement));
 
         return applyTotalCap(selected, totalCap);
     }
@@ -145,20 +150,47 @@ final class PromptItemSelector {
     }
 
     /**
-     * Keeps the top {@code cap} items ranked by pre-score descending; returns {@code selected}
-     * unchanged if already at or under cap.
+     * Keeps the top {@code cap} items ranked by pre-score descending while reserving up to
+     * {@value #RESERVED_REGULATORY_MARKET_SLOTS} slots for {@code REGULATORY}/{@code MARKET} items
+     * so high-volume tech feeds cannot crowd out regulatory or market signals; returns
+     * {@code selected} unchanged if already at or under cap.
      */
     static List<Map<String, Object>> applyTotalCap(List<Map<String, Object>> selected, int cap) {
         if (selected.size() <= cap) {
             return selected;
         }
-        return selected.stream()
-                .sorted(Comparator.comparingInt(
-                        (Map<String, Object> m) -> -preScore(
-                                (String) m.get("source"),
-                                ((Number) m.get("engagement_score")).intValue())))
-                .limit(cap)
-                .toList();
+        Comparator<Map<String, Object>> byPreScoreDesc = Comparator.comparingInt(
+                (Map<String, Object> m) -> -preScore(
+                        (String) m.get("source"),
+                        ((Number) m.get("engagement_score")).intValue()));
+
+        List<Map<String, Object>> reservedPool = new ArrayList<>();
+        List<Map<String, Object>> others = new ArrayList<>();
+        for (Map<String, Object> item : selected) {
+            SourceDomain domain = SourceDomain.from((String) item.get("source"));
+            if (domain == SourceDomain.REGULATORY || domain == SourceDomain.MARKET) {
+                reservedPool.add(item);
+            } else {
+                others.add(item);
+            }
+        }
+        reservedPool.sort(byPreScoreDesc);
+
+        int reserveLimit = Math.min(cap, RESERVED_REGULATORY_MARKET_SLOTS);
+        int reservedCount = Math.min(reserveLimit, reservedPool.size());
+        List<Map<String, Object>> result = new ArrayList<>(reservedPool.subList(0, reservedCount));
+
+        List<Map<String, Object>> remainder = new ArrayList<>(others);
+        if (reservedCount < reservedPool.size()) {
+            remainder.addAll(reservedPool.subList(reservedCount, reservedPool.size()));
+        }
+        remainder.stream()
+                .sorted(byPreScoreDesc)
+                .limit(cap - result.size())
+                .forEach(result::add);
+
+        result.sort(byPreScoreDesc);
+        return List.copyOf(result);
     }
 
     private record Route(Predicate<String> match, List<Map<String, Object>> bucket) {

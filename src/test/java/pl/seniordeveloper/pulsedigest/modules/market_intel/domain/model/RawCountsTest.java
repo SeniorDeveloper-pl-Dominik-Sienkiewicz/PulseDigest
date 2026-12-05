@@ -69,6 +69,7 @@ class RawCountsTest {
                 java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(),
                 java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(),
                 java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(),
+                java.util.List.of(),
                 java.time.LocalDateTime.parse("2026-05-14T10:00:00"),
                 RawCounts.builder().tweets(214).hackerNews(118).github(60).rss(173).reddit(86).build(),
                 java.util.List.of());

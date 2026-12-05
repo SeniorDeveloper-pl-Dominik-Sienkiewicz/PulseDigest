@@ -16,6 +16,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Security
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SocialPost;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SoftwareRelease;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit;
 
 import java.util.List;
 
@@ -58,4 +59,6 @@ public interface MarketIntelligencePort {
     List<SocialPost> fetchSocialPosts();
 
     List<LabAnnouncement> fetchLabAnnouncements();
+
+    List<WebSearchHit> fetchWebSearchHits();
 }

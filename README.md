@@ -2,7 +2,7 @@
 
 **Designed and maintained by [Dominik Sienkiewicz](https://www.linkedin.com/in/dominik-sienkiewicz/), built with AI coding agents:** I set the architecture, write the specifications, define the quality gates enforced in CI and review every change.
 
-Headless batch application that collects tech news from 16 sources twice a week (Mon/Thu), scores items with GPT-4o, **detects cross-source signals** (the same topic surfacing in Science + Code + Business = 🔴 Critical Trend), tracks per-source health, and delivers a tier'd, prioritized digest to your inbox — with a must-know hero block, deals & tools, critical trends, top picks, and signals.
+Headless batch application that collects tech news from 17 sources twice a week (Mon/Thu), scores items with GPT-4o, **detects cross-source signals** (the same topic surfacing in Science + Code + Business = 🔴 Critical Trend), tracks per-source health, and delivers a tier'd, prioritized digest to your inbox — with a must-know hero block, deals & tools, critical trends, top picks, and signals.
 
 ![Java 27](https://img.shields.io/badge/Java-27-red?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-green?style=for-the-badge&logo=springboot&logoColor=white)
@@ -73,7 +73,8 @@ CNCF Landscape          ┤
 Tech Radar              ┤
 YouTube Conferences     ┤
 AI-lab announcements    ┤
-Social (Bsky/Mastodon)  ┘
+Social (Bsky/Mastodon)  ┤
+Web Search (Tavily/Gem) ┘
 ```
 
 Each stage, the full source list, the two-dimensional classification and the reader model
@@ -96,7 +97,7 @@ flowchart LR
     gha["GitHub Actions<br/>digest.yml<br/>Mon and Thu 04:00 UTC"]
     ghapi["GitHub REST API<br/>Search, Releases, Advisories,<br/>cncf/landscape commits"]
     open["Keyless feeds and APIs<br/>Hacker News, Reddit,<br/>29 RSS feeds, arXiv,<br/>Hugging Face, Tech Radar,<br/>Bluesky, Mastodon,<br/>AI-lab blogs, confs.tech,<br/>JDK Bug System"]
-    keyed["Keyed APIs<br/>Product Hunt, YouTube<br/>(X wired, switched off)"]
+    keyed["Keyed APIs<br/>Product Hunt, YouTube,<br/>Tavily, Gemini<br/>(X wired, switched off)"]
     app["PulseDigest batch<br/>Java 27, Spring Boot 4.2<br/>one run, then exit"]
     openai["OpenAI API<br/>gpt-4o, gpt-4o-mini,<br/>text-embedding-3-small"]
     db[("Supabase Postgres<br/>reports, edition_inputs,<br/>feedback, reader_profile,<br/>edition_deliveries")]

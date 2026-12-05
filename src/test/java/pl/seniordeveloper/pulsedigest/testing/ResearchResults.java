@@ -19,6 +19,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SocialPo
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SoftwareRelease;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SourceFetchReport;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -63,6 +64,7 @@ public final class ResearchResults {
         private List<ConferenceTalk> talks = List.of();
         private List<LabAnnouncement> labAnnouncements = List.of();
         private List<SocialPost> social = List.of();
+        private List<WebSearchHit> webSearchHits = List.of();
         private LocalDateTime collectedAt = LocalDateTime.parse("2026-05-14T10:00:00");
         private RawCounts rawCounts = RawCounts.NONE;
         private List<SourceFetchReport> fetchReports = List.of();
@@ -150,6 +152,11 @@ public final class ResearchResults {
             return this;
         }
 
+        public Builder webSearchHits(List<WebSearchHit> value) {
+            this.webSearchHits = value;
+            return this;
+        }
+
         public Builder collectedAt(LocalDateTime value) {
             this.collectedAt = value;
             return this;
@@ -168,7 +175,7 @@ public final class ResearchResults {
         public ResearchResult build() {
             return new ResearchResult(tweets, hackerNews, github, rss, reddit, papers, releases,
                     huggingFace, productHunt, advisories, jep, cncf, radar, talks, labAnnouncements,
-                    social, collectedAt, rawCounts, fetchReports);
+                    social, webSearchHits, collectedAt, rawCounts, fetchReports);
         }
     }
 }

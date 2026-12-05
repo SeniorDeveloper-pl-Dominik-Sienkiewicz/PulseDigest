@@ -43,6 +43,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.SecurityAdvis
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.TechnologyRadarProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ThinWeekProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.TwitterProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.WebSearchProperties;
 
 @SpringBootApplication
 @EnableConfigurationProperties({
@@ -85,7 +86,8 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.TwitterProper
         SectionsProperties.class,
         SemanticClusteringProperties.class,
         SocialProperties.class,
-        ArticleFetchProperties.class
+        ArticleFetchProperties.class,
+        WebSearchProperties.class
 })
 public final class PulseDigestApplication {
 

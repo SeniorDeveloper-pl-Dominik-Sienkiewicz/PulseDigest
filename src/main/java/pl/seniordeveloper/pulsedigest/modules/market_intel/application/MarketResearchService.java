@@ -25,6 +25,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SocialPo
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SourceFetchReport;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SoftwareRelease;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ResearchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.MarketIntelligencePort;
 import pl.seniordeveloper.pulsedigest.shared.async.AsyncQualifiers;
@@ -96,12 +97,14 @@ public class MarketResearchService {
                 fetchSource("Social", intelligencePort::fetchSocialPosts);
         CompletableFuture<FetchOutcome<LabAnnouncement>> futureAnnouncements =
                 fetchSource("Lab Announcements", intelligencePort::fetchLabAnnouncements);
+        CompletableFuture<FetchOutcome<WebSearchHit>> futureWebSearch =
+                fetchSource("Web Search", intelligencePort::fetchWebSearchHits);
 
         CompletableFuture.allOf(futureInfluencer, futureTopic, futureAnthropic, futureHn, futureGh,
                 futureRss, futureReddit, futurePapers, futureReleases,
                 futureHf, futurePh, futureAdvisories,
                 futureJep, futureCncf, futureRadar, futureTalks, futureSocial,
-                futureAnnouncements).join();
+                futureAnnouncements, futureWebSearch).join();
 
         FetchOutcome<Tweet> influencer = futureInfluencer.join();
         FetchOutcome<Tweet> topic = futureTopic.join();
@@ -121,6 +124,7 @@ public class MarketResearchService {
         FetchOutcome<ConferenceTalk> talks = futureTalks.join();
         FetchOutcome<SocialPost> social = futureSocial.join();
         FetchOutcome<LabAnnouncement> announcements = futureAnnouncements.join();
+        FetchOutcome<WebSearchHit> webSearch = futureWebSearch.join();
 
         List<Tweet> rawInfluencer = influencer.items();
         List<Tweet> rawTopic = topic.items();
@@ -140,11 +144,13 @@ public class MarketResearchService {
         List<ConferenceTalk> rawTalks = talks.items();
         List<SocialPost> rawSocial = social.items();
         List<LabAnnouncement> rawAnnouncements = announcements.items();
+        List<WebSearchHit> rawWebSearch = webSearch.items();
         List<SourceFetchReport> sourceFetchReports = Stream.of(
                         influencer.report(), topic.report(), anthropic.report(), hn.report(), gh.report(),
                         rss.report(), reddit.report(), papers.report(), releases.report(), hf.report(), ph.report(),
                         advisories.report(), jep.report(), cncf.report(),
-                        radar.report(), talks.report(), social.report(), announcements.report())
+                        radar.report(), talks.report(), social.report(), announcements.report(),
+                        webSearch.report())
                 .toList();
 
         Set<String> authorityUsernames = Set.copyOf(researchPolicy.authorityUsernames());
@@ -197,6 +203,7 @@ public class MarketResearchService {
                 rawTalks.stream().map(MarketResearchService::canonicalize).toList(),
                 rawAnnouncements.stream().map(MarketResearchService::canonicalize).toList(),
                 rawSocial.stream().map(MarketResearchService::canonicalize).toList(),
+                rawWebSearch.stream().map(MarketResearchService::canonicalize).toList(),
                 LocalDateTime.now(ZoneOffset.UTC),
                 RawCounts.builder()
                         .tweets(rawInfluencer.size() + rawTopic.size() + rawAnthropic.size())
@@ -321,6 +328,11 @@ public class MarketResearchService {
     private static SocialPost canonicalize(SocialPost p) {
         return new SocialPost(p.network(), p.author(), p.text(),
                 UrlCanonicalizer.canonicalize(p.url()), p.likeCount());
+    }
+
+    private static WebSearchHit canonicalize(WebSearchHit h) {
+        return new WebSearchHit(h.title(), UrlCanonicalizer.canonicalize(h.url()),
+                h.queryLabel(), h.pool(), h.snippet(), h.publishedAt(), h.provider());
     }
 
     private boolean isFromAuthority(Tweet tweet, Set<String> authorities) {
