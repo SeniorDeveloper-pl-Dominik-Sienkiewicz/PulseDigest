@@ -10,11 +10,13 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketRes
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.CalibrationService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EolRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ReadingTimeService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RegulatoryRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SavedBacklogService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SelfCritiqueService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SemanticClusteringService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SignalScoringService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.StackMatchService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.StackSecurityRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ReaderProfileService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceYieldService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.TrendVelocityService;
@@ -103,6 +105,8 @@ public class GenerateMarketReportProcessor {
     private final ReaderProfileService readerProfileService;
     private final ReportHistoryPolicy reportHistoryPolicy;
     private final SourceFloorPolicy sourceFloorPolicy;
+    private final RegulatoryRadarService regulatoryRadarService;
+    private final StackSecurityRadarService stackSecurityRadarService;
 
     // Guarded reads of the feedback store: "ask the policy, then read, else nothing", four times
     // over. Disabled yields an empty answer rather than a null, so no caller downstream needs to
@@ -261,7 +265,11 @@ public class GenerateMarketReportProcessor {
 
             // Not news and not scored: a date arrived. Attached after scoring precisely because it
             // must not compete with the stories for a slot (N08).
-            finalReport = finalReport.withEolNotices(eolRadarService.due(LocalDate.now(ZoneOffset.UTC)));
+            finalReport = finalReport
+                    .withEolNotices(eolRadarService.due(edition))
+                    .withRegulatoryDeadlines(regulatoryRadarService.due(edition))
+                    .withStackVulnerabilities(stackSecurityRadarService.scan(
+                            dependencyProfile, research.securityAdvisories()));
 
             long criticalCount = signals.stream().filter(Signal::isCriticalTrend).count();
             log.info("[{}] Signal scoring: {} signals ({} CRITICAL)", jobId, signals.size(), criticalCount);

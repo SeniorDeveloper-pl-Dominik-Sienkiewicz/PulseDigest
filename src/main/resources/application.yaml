@@ -393,6 +393,44 @@ report:
     enabled: true
     project-paths: []
     coordinates: []
+    pypi: []
+    infra: []
+
+  # Deterministic regulatory deadlines radar: curated milestone dates verified against official
+  # EU/PL sources (`valid-as-of` is mandatory and surfaced in the digest; warns after 180 days).
+  regulatory-radar:
+    enabled: true
+    warn-within-months: 6
+    valid-as-of: 2026-12-05
+    entries:
+      - name: "AI Act — Art. 50(2) i zakazy deepfake"
+        date: 2026-12-02
+        regulation: "EU AI Act (2024/1689)"
+        impact: "Oznaczenia treści syntetycznych i zakazy generowania nadużyć"
+      - name: "KSeF — koniec zwolnienia dla mikrofirm"
+        date: 2027-01-01
+        regulation: "KSeF (PL)"
+        impact: "Obowiązkowe e-faktury dla najmniejszych podatników (obrót <= 10 tys. zł/mies.)"
+      - name: "AI Act — krajowe piaskownice regulacyjne"
+        date: 2027-08-02
+        regulation: "EU AI Act (2024/1689)"
+        impact: "Państwa członkowskie uruchamiają min. jedną piaskownicę regulacyjną AI"
+      - name: "AI Act — systemy wysokiego ryzyka (Załącznik III)"
+        date: 2027-12-02
+        regulation: "EU AI Act (2024/1689)"
+        impact: "Pełne wymogi zgodności dla systemów AI wysokiego ryzyka"
+      - name: "Cyber Resilience Act (CRA) — pełna zgodność i CE"
+        date: 2027-12-11
+        regulation: "EU CRA (2024/2847)"
+        impact: "Obowiązkowe wymagania cyberbezpieczeństwa i znakowanie CE produktów cyfrowych"
+      - name: "KSeF — wejście kar finansowych"
+        date: 2028-01-01
+        regulation: "KSeF (PL)"
+        impact: "Rozpoczęcie stosowania sankcji ustawowych za brak zgodności z KSeF"
+      - name: "AI Act — systemy wysokiego ryzyka w produktach (Załącznik I)"
+        date: 2028-08-02
+        regulation: "EU AI Act (2024/1689)"
+        impact: "Zgodność AI wbudowanego w produkty regulowane"
 
   # N03 — uczciwość chudego tygodnia. Poniżej `min-items` historii POWYŻEJ progu Must-know mail staje
   # się trzema linijkami zamiast dokumentu z resztek. Teza produktu to sygnał nad szumem, a edycja

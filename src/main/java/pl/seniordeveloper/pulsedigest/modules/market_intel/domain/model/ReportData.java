@@ -39,6 +39,8 @@ public record ReportData(
         @JsonProperty("silent_sources") List<SourceIntake> silentSources,
         @JsonProperty("reading_budget") ReadingBudget readingBudget,
         @JsonProperty("calls_for_papers") List<CallForPapers> callsForPapers,
+        @JsonProperty("regulatory_deadlines") List<RegulatoryDeadline> regulatoryDeadlines,
+        @JsonProperty("stack_vulnerabilities") List<StackVulnerability> stackVulnerabilities,
         EditionProvenance provenance
 ) {
 
@@ -48,6 +50,8 @@ public record ReportData(
         eolNotices = eolNotices != null ? List.copyOf(eolNotices) : List.of();
         silentSources = silentSources != null ? List.copyOf(silentSources) : List.of();
         callsForPapers = callsForPapers != null ? List.copyOf(callsForPapers) : List.of();
+        regulatoryDeadlines = regulatoryDeadlines != null ? List.copyOf(regulatoryDeadlines) : List.of();
+        stackVulnerabilities = stackVulnerabilities != null ? List.copyOf(stackVulnerabilities) : List.of();
     }
 
     /**
@@ -63,7 +67,7 @@ public record ReportData(
      */
     public ReportData(String emailPreview, String editorial, List<String> topInsights, List<DigestItem> items) {
         this(emailPreview, editorial, topInsights, items, List.of(), null, null, null, List.of(),
-                Set.of(), null, List.of(), null, List.of(), null, List.of(), null);
+                Set.of(), null, List.of(), null, List.of(), null, List.of(), List.of(), List.of(), null);
     }
 
     public ReportData withSignals(List<Signal> newSignals) {
@@ -140,6 +144,16 @@ public record ReportData(
     /** Copy of this report carrying the end-of-life dates due a line this edition (N08). */
     public ReportData withEolNotices(List<EolNotice> notices) {
         return toBuilder().eolNotices(notices).build();
+    }
+
+    /** Copy of this report carrying the regulatory deadlines due a line this edition. */
+    public ReportData withRegulatoryDeadlines(List<RegulatoryDeadline> deadlines) {
+        return toBuilder().regulatoryDeadlines(deadlines).build();
+    }
+
+    /** Copy of this report carrying deterministic stack vulnerabilities and patch versions. */
+    public ReportData withStackVulnerabilities(List<StackVulnerability> vulnerabilities) {
+        return toBuilder().stackVulnerabilities(vulnerabilities).build();
     }
 
     /** Copy of this report carrying the 🔴 hit rate the reader's own votes produced (N12). */
@@ -244,6 +258,8 @@ public record ReportData(
         private List<SourceIntake> silentSources;
         private ReadingBudget readingBudget;
         private List<CallForPapers> callsForPapers;
+        private List<RegulatoryDeadline> regulatoryDeadlines;
+        private List<StackVulnerability> stackVulnerabilities;
         private EditionProvenance provenance;
 
         private Builder(ReportData source) {
@@ -263,13 +279,16 @@ public record ReportData(
             this.silentSources = source.silentSources();
             this.readingBudget = source.readingBudget();
             this.callsForPapers = source.callsForPapers();
+            this.regulatoryDeadlines = source.regulatoryDeadlines();
+            this.stackVulnerabilities = source.stackVulnerabilities();
             this.provenance = source.provenance();
         }
 
         private ReportData build() {
             return new ReportData(emailPreview, editorial, topInsights, items, signals, weeklyRecap,
                     radarAccuracy, readerProfile, dependencyReleases, stackAffectingUrls, calibration,
-                    eolNotices, savedBacklog, silentSources, readingBudget, callsForPapers, provenance);
+                    eolNotices, savedBacklog, silentSources, readingBudget, callsForPapers,
+                    regulatoryDeadlines, stackVulnerabilities, provenance);
         }
 
         private Builder editorial(String value) {
@@ -339,6 +358,16 @@ public record ReportData(
 
         private Builder callsForPapers(List<CallForPapers> value) {
             this.callsForPapers = value;
+            return this;
+        }
+
+        private Builder regulatoryDeadlines(List<RegulatoryDeadline> value) {
+            this.regulatoryDeadlines = value;
+            return this;
+        }
+
+        private Builder stackVulnerabilities(List<StackVulnerability> value) {
+            this.stackVulnerabilities = value;
             return this;
         }
 

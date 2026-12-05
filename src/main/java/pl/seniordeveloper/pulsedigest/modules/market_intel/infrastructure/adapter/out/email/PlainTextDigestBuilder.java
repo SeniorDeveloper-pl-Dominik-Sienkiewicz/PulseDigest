@@ -69,6 +69,11 @@ public class PlainTextDigestBuilder {
         appendStories(sb, "MUST-KNOW", layout.mustKnow(), true);
         appendInsights(sb, report);
         appendStories(sb, "DEALS & TOOLS", layout.deals(), false);
+        if (report != null) {
+            sb.append(StackSecurityRadarBuilder.buildPlainTextSection(report.stackVulnerabilities()));
+            sb.append(RegulatoryRadarBuilder.buildPlainTextSection(
+                    report.regulatoryDeadlines(), LocalDate.now(ZoneOffset.UTC)));
+        }
         appendStories(sb, "TOP PICKS", layout.topPicks(), false);
         appendStories(sb, "SIGNALS", layout.signals(), false);
         sb.append(footer(items.size(), research, report));

@@ -202,8 +202,13 @@ public class ReportEmailBuilder {
                         report.weeklyRecap(), layout.renderedUrls()))
                 + on(DigestSections.DEPENDENCY_RADAR, () -> DependencyRadarBuilder
                         .buildDependencyRadarSection(report.dependencyReleases()))
+                + on(DigestSections.STACK_SECURITY, () -> StackSecurityRadarBuilder
+                        .buildStackSecuritySection(report.stackVulnerabilities()))
                 + on(DigestSections.EOL, () -> EolRadarBuilder.buildEolRadarSection(
                         report.eolNotices(), LocalDate.now(ZoneOffset.UTC)))
+                + on(DigestSections.REGULATORY_RADAR, () -> RegulatoryRadarBuilder
+                        .buildRegulatoryRadarSection(report.regulatoryDeadlines(),
+                                LocalDate.now(ZoneOffset.UTC)))
                 + on(DigestSections.CALL_FOR_PAPERS, () -> CallForPapersBuilder
                         .buildCallForPapersSection(report.callsForPapers(), LocalDate.now(ZoneOffset.UTC)))
                 + on(DigestSections.SAVED, () -> SavedBacklogBuilder.buildSavedBacklogSection(

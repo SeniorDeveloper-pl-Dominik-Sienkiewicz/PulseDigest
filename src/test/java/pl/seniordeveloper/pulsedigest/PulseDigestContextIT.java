@@ -18,6 +18,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.command.G
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.FeedbackNudgePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReaderProfilePolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RegulatoryRadarPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ReportHistoryPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ResearchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ArticleContentPort;
@@ -29,6 +30,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.LlmSy
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ReportHistoryPort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ReportStoragePort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.RunSummaryPort;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.VulnerabilityRadarPort;
 
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -126,6 +128,7 @@ class PulseDigestContextIT {
         assertThat(context.getBeanNamesForType(RunSummaryPort.class)).hasSize(1);
         assertThat(context.getBeanNamesForType(EditionInputPort.class)).hasSize(1);
         assertThat(context.getBeanNamesForType(ArticleContentPort.class)).hasSize(1);
+        assertThat(context.getBeanNamesForType(VulnerabilityRadarPort.class)).hasSize(1);
     }
 
     @Test
@@ -135,6 +138,7 @@ class PulseDigestContextIT {
         assertThat(context.getBean(ReportHistoryPolicy.class)).isNotNull();
         assertThat(context.getBean(ReaderProfilePolicy.class)).isNotNull();
         assertThat(context.getBean(ArticleFetchPolicy.class)).isNotNull();
+        assertThat(context.getBean(RegulatoryRadarPolicy.class)).isNotNull();
     }
 
     /**

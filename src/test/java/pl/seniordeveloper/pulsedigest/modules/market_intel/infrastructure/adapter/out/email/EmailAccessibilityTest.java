@@ -103,6 +103,41 @@ class EmailAccessibilityTest {
                 .doesNotContain("<h3");
     }
 
+    @Test
+    void deterministicRadarSectionsMeetWcagAaContrastAndHeadingStructure() {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+        var populated = fixture.report()
+                .withRegulatoryDeadlines(List.of(
+                        new pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RegulatoryDeadline(
+                                "KSeF mikrofirmy", today.plusDays(20), "KSeF",
+                                "Obowiązkowe e-faktury", today)))
+                .withStackVulnerabilities(List.of(
+                        new pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.StackVulnerability(
+                                "CVE-2026-9999", "PyPI", "langchain", "0.3.0", "0.3.14",
+                                "CRITICAL", "SSRF in loader", "https://osv.dev/vulnerability/CVE-2026-9999")));
+        String html = new ReportEmailBuilder(
+                new FeedbackProperties(true, 30, fixture.feedbackReceiverUrl(), ""),
+                new ThinWeekProperties(true, 3),
+                new SectionsPolicy(Set.of()))
+                .buildHtml(populated, fixture.research());
+
+        assertThat(html).contains("Nadchodzące terminy regulacyjne", "Zagrożenia i łatki w Twoim stosie")
+                .doesNotContain("<h3");
+
+        String body = withoutDarkHeader(withoutDarkModeBlock(html));
+        Matcher matcher = FOREGROUND.matcher(body);
+        Set<String> failing = new java.util.TreeSet<>();
+        while (matcher.find()) {
+            String colour = matcher.group(1).toLowerCase(java.util.Locale.ROOT);
+            if (contrast(colour, LIGHTEST_BACKGROUND) < MIN_CONTRAST) {
+                failing.add("#" + colour + " (%.2f:1)".formatted(contrast(colour, LIGHTEST_BACKGROUND)));
+            }
+        }
+        assertThat(failing)
+                .as("foreground colours below %.1f:1 on a light panel", MIN_CONTRAST)
+                .isEmpty();
+    }
+
     private String render() {
         return new ReportEmailBuilder(new FeedbackProperties(true, 30, fixture.feedbackReceiverUrl(), ""),
                 new ThinWeekProperties(true, 3),

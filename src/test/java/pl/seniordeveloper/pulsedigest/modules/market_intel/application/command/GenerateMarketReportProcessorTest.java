@@ -25,6 +25,9 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.Re
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SourceFloorPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EolRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ReadingTimeService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RegulatoryRadarService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.StackSecurityRadarService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RegulatoryRadarPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SelfCritiqueService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.SemanticClusteringPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SemanticClusteringService;
@@ -440,7 +443,9 @@ class GenerateMarketReportProcessorTest {
                 // fixtures below carry no fetch ledger, so the run attempted no source the floor
                 // could ask about. The cases that exercise it supply one — see
                 // GenerateMarketReportProcessorSourceFloorTest.
-                new SourceFloorPolicy(3, 3));
+                new SourceFloorPolicy(3, 3),
+                new RegulatoryRadarService(new RegulatoryRadarPolicy(false, 6, null, List.of())),
+                new StackSecurityRadarService(profile -> List.of()));
     }
 
     /** An empty radar, not a bare mock: a null return would blow up {@code withDependencyReleases}. */

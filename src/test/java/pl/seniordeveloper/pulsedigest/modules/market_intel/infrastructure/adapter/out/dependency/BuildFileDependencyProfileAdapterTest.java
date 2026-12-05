@@ -118,6 +118,29 @@ class BuildFileDependencyProfileAdapterTest {
                 .isPreRelease()).isFalse();
     }
 
+    @Test
+    void parsesPypiAndInfraComponentsAlongsideMavenCoordinates() {
+        var props = new DependencyProfileProperties(
+                true,
+                List.of(),
+                List.of("org.springframework.boot:spring-boot-starter:4.2.0"),
+                List.of("langchain==0.3.0", "pydantic-ai"),
+                List.of(new DependencyProfileProperties.InfraComponent("postgresql", "Docker", "16.4")));
+
+        DependencyProfile profile = new BuildFileDependencyProfileAdapter(props).load();
+
+        assertThat(profile.pypiPackages()).hasSize(2);
+        assertThat(profile.pypiPackages().get(0).name()).isEqualTo("langchain");
+        assertThat(profile.pypiPackages().get(0).version()).isEqualTo("0.3.0");
+        assertThat(profile.pypiPackages().get(1).name()).isEqualTo("pydantic-ai");
+        assertThat(profile.pypiPackages().get(1).version()).isEmpty();
+        assertThat(profile.infraComponents()).singleElement().satisfies(c -> {
+            assertThat(c.name()).isEqualTo("postgresql");
+            assertThat(c.ecosystem()).isEqualTo("Docker");
+            assertThat(c.version()).isEqualTo("16.4");
+        });
+    }
+
     private static BuildFileDependencyProfileAdapter adapter(List<String> paths, List<String> declared) {
         return new BuildFileDependencyProfileAdapter(new DependencyProfileProperties(true, paths, declared));
     }

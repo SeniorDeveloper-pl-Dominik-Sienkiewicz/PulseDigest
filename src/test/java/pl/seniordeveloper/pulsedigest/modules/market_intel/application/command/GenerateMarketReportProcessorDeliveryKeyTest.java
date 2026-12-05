@@ -7,6 +7,9 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.application.Calibrati
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionDeliveryGuard;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EolRadarService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketIntelJobTracker;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RegulatoryRadarService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.StackSecurityRadarService;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RegulatoryRadarPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketResearchService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ReaderProfileService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ReadingTimeService;
@@ -213,6 +216,8 @@ class GenerateMarketReportProcessorDeliveryKeyTest {
                 new ReaderProfileService(readerProfilePort, readerProfileDistiller,
                         new ReaderProfilePolicy(false, 10, 7, 60)),
                 new ReportHistoryPolicy(true, 21),
-                new SourceFloorPolicy(FLOOR, SECTION_FLOOR));
+                new SourceFloorPolicy(FLOOR, SECTION_FLOOR),
+                new RegulatoryRadarService(new RegulatoryRadarPolicy(false, 6, null, List.of())),
+                new StackSecurityRadarService(profile -> List.of()));
     }
 }

@@ -6,6 +6,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Dependen
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SecurityAdvisory;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -38,13 +39,15 @@ public class StackMatchService {
         if (profile == null || profile.isEmpty() || advisories == null || advisories.isEmpty()) {
             return Set.of();
         }
-        Set<String> owned = profile.keys();
+        Set<String> owned = profile.allPackageNamesLowerCase();
         Set<String> affecting = advisories.stream()
-                .filter(advisory -> advisory.affectedPackages().stream().anyMatch(owned::contains))
+                .filter(advisory -> advisory.affectedPackages().stream()
+                        .map(pkg -> pkg.toLowerCase(Locale.ROOT))
+                        .anyMatch(owned::contains))
                 .map(SecurityAdvisory::url)
                 .filter(url -> url != null && !url.isBlank())
                 .collect(Collectors.toSet());
-        log.info("stack-match advisories={} affecting_your_stack={} owned_coordinates={}",
+        log.info("stack-match advisories={} affecting_your_stack={} owned_components={}",
                 advisories.size(), affecting.size(), owned.size());
         return affecting;
     }
