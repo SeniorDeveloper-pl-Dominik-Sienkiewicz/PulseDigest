@@ -17,7 +17,7 @@ The keys currently accepting `${ENV}`:
 variable itself never changed) · `TWITTER_BEARER_TOKEN` · `RESEND_API_KEY` · `DIGEST_FROM_EMAIL` ·
 `DIGEST_TO_EMAIL` · `PRODUCTHUNT_DEVELOPER_TOKEN` · `YOUTUBE_API_KEY` · `GITHUB_API_TOKEN` ·
 `REDDIT_CLIENT_ID` · `REDDIT_CLIENT_SECRET` ·
-`FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · `FIRECRAWL_BASE_URL` · `FIRECRAWL_API_KEY` · plus the three Supabase datasource
+`FEEDBACK_RECEIVER_URL` · `FEEDBACK_SIGNING_SECRET` · `FIRECRAWL_BASE_URL` · `FIRECRAWL_API_KEY` · `TAVILY_API_KEY` · `GEMINI_API_KEY` · plus the three Supabase datasource
 keys (`SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, `SUPABASE_DB_PASSWORD`).
 
 Tuning thresholds — min-score, lookback windows, limits — are **not** env-overridable by

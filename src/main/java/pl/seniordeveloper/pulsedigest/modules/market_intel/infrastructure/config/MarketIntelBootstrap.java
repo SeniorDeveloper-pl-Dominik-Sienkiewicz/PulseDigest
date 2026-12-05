@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.EolPolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.QualityGatePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RegulatoryRadarPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EolNotice;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RegulatoryDeadline;
@@ -39,6 +40,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RegulatoryRad
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ReportHistoryProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ResearchProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ScoringProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.WebSearchProperties;
 
 /**
  * Configuration and initialization for Market Intelligence module.
@@ -193,5 +195,10 @@ public class MarketIntelBootstrap {
     ArticleFetchPolicy articleFetchPolicy(ArticleFetchProperties props) {
         return new ArticleFetchPolicy(props.enabled(), props.maxItems(),
                 props.maxChars(), props.minChars(), props.timeoutSeconds());
+    }
+
+    @Bean
+    QualityGatePolicy qualityGatePolicy(WebSearchProperties webSearch) {
+        return new QualityGatePolicy(webSearch.lookbackDays());
     }
 }

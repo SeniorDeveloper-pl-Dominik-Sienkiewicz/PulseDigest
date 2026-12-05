@@ -80,6 +80,7 @@ class ReportDataWitherTest {
         assertThat(report.withCallsForPapers(null).callsForPapers()).isEmpty();
         assertThat(report.withRegulatoryDeadlines(null).regulatoryDeadlines()).isEmpty();
         assertThat(report.withStackVulnerabilities(null).stackVulnerabilities()).isEmpty();
+        assertThat(report.withExtractedArticles(null).extractedArticles()).isEmpty();
     }
 
     @Test

@@ -1,7 +1,7 @@
 {
   "name": "PulseDigest",
   "kicker": "Headless Java batch",
-  "description": "Tech news from 15 sources, scored by GPT-4o, mailed twice a week as one ranked digest.",
+  "description": "Tech news from 17 sources, scored by GPT-4o, mailed twice a week as one ranked digest.",
   "accent": "#E5484D",
   "stack": [
     {

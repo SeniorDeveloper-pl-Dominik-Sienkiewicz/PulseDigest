@@ -1,5 +1,6 @@
 package pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import pl.seniordeveloper.pulsedigest.shared.util.UrlCanonicalizer;
@@ -41,7 +42,8 @@ public record ReportData(
         @JsonProperty("calls_for_papers") List<CallForPapers> callsForPapers,
         @JsonProperty("regulatory_deadlines") List<RegulatoryDeadline> regulatoryDeadlines,
         @JsonProperty("stack_vulnerabilities") List<StackVulnerability> stackVulnerabilities,
-        EditionProvenance provenance
+        EditionProvenance provenance,
+        @JsonIgnore Map<String, ExtractedArticle> extractedArticles
 ) {
 
     public ReportData {
@@ -52,6 +54,7 @@ public record ReportData(
         callsForPapers = callsForPapers != null ? List.copyOf(callsForPapers) : List.of();
         regulatoryDeadlines = regulatoryDeadlines != null ? List.copyOf(regulatoryDeadlines) : List.of();
         stackVulnerabilities = stackVulnerabilities != null ? List.copyOf(stackVulnerabilities) : List.of();
+        extractedArticles = extractedArticles != null ? Map.copyOf(extractedArticles) : Map.of();
     }
 
     /**
@@ -67,7 +70,7 @@ public record ReportData(
      */
     public ReportData(String emailPreview, String editorial, List<String> topInsights, List<DigestItem> items) {
         this(emailPreview, editorial, topInsights, items, List.of(), null, null, null, List.of(),
-                Set.of(), null, List.of(), null, List.of(), null, List.of(), List.of(), List.of(), null);
+                Set.of(), null, List.of(), null, List.of(), null, List.of(), List.of(), List.of(), null, Map.of());
     }
 
     public ReportData withSignals(List<Signal> newSignals) {
@@ -124,6 +127,11 @@ public record ReportData(
     /** Copy of this report naming the prompt and model that produced it (N26). */
     public ReportData withProvenance(EditionProvenance editionProvenance) {
         return toBuilder().provenance(editionProvenance).build();
+    }
+
+    /** Copy of this report carrying the deep-fetch metadata used by the post-synthesis quality gate. */
+    public ReportData withExtractedArticles(Map<String, ExtractedArticle> articles) {
+        return toBuilder().extractedArticles(articles).build();
     }
 
     /** Copy of this report carrying what it costs to read (N04). */
@@ -261,6 +269,7 @@ public record ReportData(
         private List<RegulatoryDeadline> regulatoryDeadlines;
         private List<StackVulnerability> stackVulnerabilities;
         private EditionProvenance provenance;
+        private Map<String, ExtractedArticle> extractedArticles;
 
         private Builder(ReportData source) {
             this.emailPreview = source.emailPreview();
@@ -282,13 +291,14 @@ public record ReportData(
             this.regulatoryDeadlines = source.regulatoryDeadlines();
             this.stackVulnerabilities = source.stackVulnerabilities();
             this.provenance = source.provenance();
+            this.extractedArticles = source.extractedArticles();
         }
 
         private ReportData build() {
             return new ReportData(emailPreview, editorial, topInsights, items, signals, weeklyRecap,
                     radarAccuracy, readerProfile, dependencyReleases, stackAffectingUrls, calibration,
                     eolNotices, savedBacklog, silentSources, readingBudget, callsForPapers,
-                    regulatoryDeadlines, stackVulnerabilities, provenance);
+                    regulatoryDeadlines, stackVulnerabilities, provenance, extractedArticles);
         }
 
         private Builder editorial(String value) {
@@ -373,6 +383,11 @@ public record ReportData(
 
         private Builder provenance(EditionProvenance value) {
             this.provenance = value;
+            return this;
+        }
+
+        private Builder extractedArticles(Map<String, ExtractedArticle> value) {
+            this.extractedArticles = value;
             return this;
         }
     }

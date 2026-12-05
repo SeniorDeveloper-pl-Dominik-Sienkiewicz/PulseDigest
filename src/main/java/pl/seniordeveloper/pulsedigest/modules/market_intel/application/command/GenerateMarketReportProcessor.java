@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionDeliveryGuard;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionQualityGateService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketIntelJobTracker;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceBreadth;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.MarketResearchService;
@@ -107,6 +108,7 @@ public class GenerateMarketReportProcessor {
     private final SourceFloorPolicy sourceFloorPolicy;
     private final RegulatoryRadarService regulatoryRadarService;
     private final StackSecurityRadarService stackSecurityRadarService;
+    private final EditionQualityGateService editionQualityGateService;
 
     // Guarded reads of the feedback store: "ask the policy, then read, else nothing", four times
     // over. Disabled yields an empty answer rather than a null, so no caller downstream needs to
@@ -211,6 +213,10 @@ public class GenerateMarketReportProcessor {
 
             ReportData report = synthesisPort.synthesize(research);
             ReportData cleaned = report.withCanonicalizedUrls();
+
+            // Deterministic quality gate before critique/scoring: drops confirmed 404/410 and stale WebSearch items.
+            cleaned = cleaned.withItems(editionQualityGateService.apply(
+                    cleaned.items(), cleaned.extractedArticles()));
 
             // N23. Before scoring, so a cut item never reaches the scorer — and in shadow mode by
             // default, so for now this only writes the log the decision to enforce will be made on.

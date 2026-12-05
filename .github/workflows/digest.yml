@@ -483,6 +483,12 @@ jobs:
           # (non-sensitive public URL), not a secret. Blank/unset = no links rendered.
           FEEDBACK_RECEIVER_URL: ${{ vars.FEEDBACK_RECEIVER_URL }}
           FEEDBACK_SIGNING_SECRET: ${{ secrets.FEEDBACK_SIGNING_SECRET }}
+          # Optional: Hybrid Web Search (Tavily + Gemini Google Search Grounding) and Firecrawl fallback.
+          # Blank/unset = graceful degradation.
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIRECRAWL_BASE_URL: ${{ secrets.FIRECRAWL_BASE_URL }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
 
       # N34: the rendered edition, on every run and not only on failure. The app writes it before it
       # attempts delivery, so a run whose email bounced still leaves the digest downloadable here —

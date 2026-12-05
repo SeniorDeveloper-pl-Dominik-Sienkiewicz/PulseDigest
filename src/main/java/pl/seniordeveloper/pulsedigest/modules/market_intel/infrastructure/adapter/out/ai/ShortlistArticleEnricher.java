@@ -69,10 +69,12 @@ public class ShortlistArticleEnricher {
                     ExtractedArticle article = fetched.get();
                     String canonical = UrlCanonicalizer.canonicalize(extractUrl(item));
                     extractedByUrl.putIfAbsent(canonical, article);
-                    Map<String, Object> copy = new LinkedHashMap<>(item);
-                    copy.put(KEY_ARTICLE_EXCERPT, wrapUntrusted(article.canonicalUrl(), article.plainText()));
-                    enrichedItems.add(Map.copyOf(copy));
-                    continue;
+                    if (article.hasContent()) {
+                        Map<String, Object> copy = new LinkedHashMap<>(item);
+                        copy.put(KEY_ARTICLE_EXCERPT, wrapUntrusted(article.canonicalUrl(), article.plainText()));
+                        enrichedItems.add(Map.copyOf(copy));
+                        continue;
+                    }
                 }
             }
             enrichedItems.add(item);

@@ -109,6 +109,22 @@ class ShortlistArticleEnricherTest {
         assertThat(result.items()).isEqualTo(items);
     }
 
+    @Test
+    void recordsDeadLinkMetadataWithoutAddingEmptyArticleExcerpt() {
+        ArticleContentPort port = url -> Optional.of(new ExtractedArticle(
+                url, "", null, 404, "http"));
+        ShortlistArticleEnricher enricher = new ShortlistArticleEnricher(
+                port, new ArticleFetchPolicy(true, 5, 3000, 200, 10), Runnable::run);
+
+        ShortlistArticleEnricher.EnrichmentResult result = enricher.enrich(
+                List.of(item("https://example.com/dead", "keep preview")));
+
+        assertThat(result.extractedArticles()).containsKey("https://example.com/dead");
+        assertThat(result.extractedArticles().get("https://example.com/dead").httpStatus()).isEqualTo(404);
+        assertThat(result.items().get(0)).doesNotContainKey("article_excerpt")
+                .containsEntry("text_preview", "keep preview");
+    }
+
     private static Map<String, Object> item(String url, String preview) {
         return Map.of(
                 "source", "Hacker News",

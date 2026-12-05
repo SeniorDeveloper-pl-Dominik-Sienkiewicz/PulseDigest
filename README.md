@@ -41,7 +41,7 @@ repository otherwise ends at "it compiles".
 OPENAI_API_KEY=sk-... java -jar build/libs/app.jar --spring.profiles.active=preview
 ```
 
-The whole production pipeline on today's sources — thirteen of the sixteen need no credential —
+The whole production pipeline on today's sources — twelve of the seventeen need no credential —
 with a real synthesis, and then the edition written to `build/digest.html` instead of to an inbox and
 a database. No Resend account, no Supabase project: the mail and persistence adapters are replaced by
 no-ops selected by the profile, so a preview cannot send or store anything whatever is in your
@@ -152,9 +152,10 @@ sequenceDiagram
         Run->>AI: pre-score with gpt-4o-mini, keep the top 50
         Run->>Src: deep-fetch top 15 shortlisted articles (Jsoup, optional Firecrawl)
         Run->>AI: synthesise with gpt-4o (fallback gpt-4o-mini)
-        Run->>AI: self-critique and embeddings, logged only
+        Note over Run: EditionQualityGateService:<br/>drop 404/410 & stale WebSearch
+        Run->>AI: Kill-List self-critique & embeddings, logged only
         Run->>DB: past editions (28 days) for trend memory
-        Note over Run: rank by cross-source corroboration,<br/>not by the model's score
+        Note over Run: rank by cross-source corroboration;<br/>attach EOL, Regulatory & OSV.dev radars
         Run->>DB: save the reports row and edition_inputs
         Run->>DB: claim today's edition_deliveries row
         Run->>Mail: POST /emails: HTML and text/plain digest
@@ -240,11 +241,13 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/huggingface" alt="Hugging Face" height="16"> Hugging Face | Trending models in 7 pipelines, without community re-uploads (GGUF, quantized, uncensored copies) | REST `/api/models` | On |
 | <img src="https://cdn.simpleicons.org/producthunt" alt="Product Hunt" height="16"> Product Hunt | Launches with at least 100 votes in 5 topics | GraphQL API v2, developer token | Only with `PRODUCTHUNT_DEVELOPER_TOKEN`; an empty list otherwise |
 | <img src="https://cdn.simpleicons.org/youtube" alt="YouTube" height="16"> YouTube | New talks on the Spring I/O, Devoxx and CNCF channels | YouTube Data API v3 `search` | Only with `YOUTUBE_API_KEY`; an empty list otherwise |
-| Thoughtworks Technology Radar | Entries of volume 34 | JSON from `setchy/thoughtworks-tech-radar-volumes` on raw.githubusercontent.com | On |
+| Thoughtworks Technology Radar | Entries of volume 35 | JSON from `setchy/thoughtworks-tech-radar-volumes` on raw.githubusercontent.com | On |
 | <img src="https://cdn.simpleicons.org/bluesky" alt="Bluesky" height="16"> Bluesky | Posts by 5 handles, minus excluded automated accounts | Public AppView `app.bsky.feed.getAuthorFeed` | On |
 | <img src="https://cdn.simpleicons.org/mastodon" alt="Mastodon" height="16"> Mastodon | 5 hashtags on fosstodon.org | REST `/api/v1/timelines/tag/{tag}` | On |
 | AI-lab blogs | Anthropic News and Engineering, the Claude blog, the Google Gemini blog and the OpenAI developer blog | HTML pages parsed per site (embedded Sanity data, JSON-LD) | On |
 | Firecrawl | Optional fallback for shortlisted articles returning HTTP 403/429 or empty SPA shells | REST `POST /v1/scrape` | Only when `FIRECRAWL_BASE_URL` is set; plain HTTP + Jsoup runs otherwise |
+| Tavily | Hybrid web search across `REGULATORY`, `MARKET`, and `TECH` query pools | REST `POST /search` | Only when `TAVILY_API_KEY` is set; degrades gracefully otherwise |
+| <img src="https://cdn.simpleicons.org/googlegemini" alt="Google Gemini" height="16"> Google Gemini | Google Search Grounding web search across `REGULATORY`, `MARKET`, and `TECH` query pools | REST `/v1beta/models/gemini-2.5-flash:generateContent` | Only when `GEMINI_API_KEY` is set; degrades gracefully otherwise |
 | confs.tech | Calls for Papers closing within 120 days, in 5 topics | JSON from `tech-conferences/conference-data` on raw.githubusercontent.com | On (`report.call-for-papers.enabled`) |
 | <img src="https://cdn.simpleicons.org/x/000000/ffffff" alt="X" height="16"> X | Posts by 24 accounts and 4 topic queries | API v2 search, bearer token | Off (`report.sources.disabled`, K7) |
 | Maven Central | Release radar for the reader's own dependencies | REST `search.maven.org` | Enabled, but no request: `report.dependency-profile` is empty |
@@ -294,8 +297,9 @@ Three tiers, because what you need depends on how far you want to go:
   distillation. The only paid credential; see [docs/costs.md](docs/costs.md) for what a month costs.
 - Resend account + API key — the delivery channel. Only needed to actually mail someone.
 - Supabase project (free tier) — Postgres for report history, feedback and the published record.
-- *(Optional)* Product Hunt developer token, YouTube Data API key — without them those two adapters
-  degrade gracefully (empty list, a warning, pipeline continues).
+- *(Optional)* Product Hunt developer token, YouTube Data API key, Tavily API key (`TAVILY_API_KEY`),
+  Gemini API key (`GEMINI_API_KEY`), Firecrawl (`FIRECRAWL_BASE_URL` / `FIRECRAWL_API_KEY`) — without
+  them those adapters degrade gracefully (empty list or plain HTTP+Jsoup fallback, pipeline continues).
 - *(Optional)* GitHub token (`GITHUB_API_TOKEN`) — lifts the shared api.github.com limit from 60 requests
   an hour per IP. In GitHub Actions it comes from the automatic `GITHUB_TOKEN`; nothing to create.
 - *(Optional)* Twitter/X API v2 bearer token — **not required**: X is kept in the code and switched
