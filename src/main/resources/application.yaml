@@ -847,3 +847,31 @@ report:
     # NOTE: openai.com/news is intentionally absent — it sits behind Cloudflare bot protection
     # that rejects all server-side requests (HTTP 403). gemini.google/latest-news is also absent —
     # it is a JS-rendered marketing page with no dated posts; its real news links to blog.google.
+
+  web-search:
+    enabled: true
+    lookback-days: 7
+    max-results-per-query: 5
+    tavily:
+      base-url: https://api.tavily.com
+      api-key: "${TAVILY_API_KEY:}"
+    gemini:
+      base-url: https://generativelanguage.googleapis.com
+      api-key: "${GEMINI_API_KEY:}"
+      model: gemini-2.5-flash
+    queries:
+      - label: "PL/EU AI Act, DORA, NIS2, RODO"
+        pool: REGULATORY
+        query: "EU AI Act DORA NIS2 RODO UODO KNF wytyczne komunikaty Polska UE"
+      - label: "PL/EU Regulatory & Compliance"
+        pool: REGULATORY
+        query: "CERT Polska UODO KNF kara decyzja AI Act wdrozenie Polska"
+      - label: "B2B SaaS Pricing & Acquisitions"
+        pool: MARKET
+        query: "B2B SaaS price hike acquisition fintech insurtech Europe"
+      - label: "PL/EU Principal & AI Engineer Market"
+        pool: MARKET
+        query: "raport placowy IT Polska UE Principal AI Engineer B2B stawki"
+      - label: "Production AI & JVM Case Studies"
+        pool: TECH
+        query: "Java Spring Boot Virtual Threads LLM RAG production case study"

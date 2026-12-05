@@ -39,7 +39,7 @@ class ResearchResultRosterTest {
                 .isZero();
         assertThat(sourceComponents)
                 .as("source lists on the record")
-                .hasSize(16);
+                .hasSize(17);
         // The counts are everything before the em dash; the tail carries the total and the
         // timestamp, and has a comma of its own.
         String counts = result.summary().split(" \u2014 ")[0];

@@ -35,6 +35,7 @@ public record ResearchResult(
         List<ConferenceTalk> conferenceTalks,
         List<LabAnnouncement> labAnnouncements,
         List<SocialPost> socialPosts,
+        List<WebSearchHit> webSearchHits,
         LocalDateTime collectedAt,
         @JsonProperty("raw_counts") RawCounts rawCounts,
         List<SourceFetchReport> sourceFetchReports
@@ -48,6 +49,7 @@ public record ResearchResult(
         sourceFetchReports = sourceFetchReports != null ? List.copyOf(sourceFetchReports) : List.of();
         labAnnouncements = labAnnouncements != null ? List.copyOf(labAnnouncements) : List.of();
         socialPosts = socialPosts != null ? List.copyOf(socialPosts) : List.of();
+        webSearchHits = webSearchHits != null ? List.copyOf(webSearchHits) : List.of();
     }
 
     @JsonIgnore
@@ -121,6 +123,7 @@ public record ResearchResult(
                 Section.of("Radar", radarEntries),
                 Section.of("Talks", conferenceTalks),
                 Section.of("Lab announcements", labAnnouncements),
-                Section.of("Social", socialPosts));
+                Section.of("Social", socialPosts),
+                Section.of("WebSearch", webSearchHits));
     }
 }

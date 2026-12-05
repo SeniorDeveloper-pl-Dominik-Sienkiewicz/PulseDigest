@@ -145,5 +145,11 @@ class MarketResearchServiceLabAnnouncementsTest {
                     "https://www.anthropic.com/news/claude-5?utm_source=newsletter&utm_medium=email",
                     "New frontier model", "Anthropic News", LocalDateTime.parse("2026-05-14T10:00:00")));
         }
+
+        @Override
+        public List<pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit>
+                fetchWebSearchHits() {
+            return List.of();
+        }
     }
 }

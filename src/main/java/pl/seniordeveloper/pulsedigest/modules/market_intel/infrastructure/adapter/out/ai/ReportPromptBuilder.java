@@ -157,7 +157,8 @@ public class ReportPromptBuilder {
                 mapItems(research.radarEntries(), PromptItemMapper::mapRadarEntry),
                 mapItems(research.conferenceTalks(), PromptItemMapper::mapConferenceTalk),
                 mapItems(research.labAnnouncements(), PromptItemMapper::mapLabAnnouncement),
-                mapItems(research.socialPosts(), PromptItemMapper::mapSocialPost)
+                mapItems(research.socialPosts(), PromptItemMapper::mapSocialPost),
+                mapItems(research.webSearchHits(), PromptItemMapper::mapWebSearchHit)
         ).forEach(all::addAll);
 
         all = filterAlreadyPublished(all);
@@ -169,7 +170,7 @@ public class ReportPromptBuilder {
             String json = objectMapper.writeValueAsString(payload);
             log.info("Prompt payload: {} itemów wybranych z {} (tweets={}, hn={}, gh={}, rss={}, reddit={},"
                             + " papers={}, releases={}, hf={}, ph={}, advisories={},"
-                            + " jep={}, cncf={}, radar={}, talks={}, social={}, labs={})",
+                            + " jep={}, cncf={}, radar={}, talks={}, social={}, labs={}, webSearch={})",
                     payload.size(), all.size(),
                     research.tweets().size(),
                     research.hackerNewsPosts().size(),
@@ -186,7 +187,8 @@ public class ReportPromptBuilder {
                     research.radarEntries().size(),
                     research.conferenceTalks().size(),
                     research.socialPosts().size(),
-                    research.labAnnouncements().size());
+                    research.labAnnouncements().size(),
+                    research.webSearchHits().size());
             return new PromptPayload(
                     alreadyPublishedBlock() + readerPreferencesBlock()
                             + "Oto posty z ostatnich kilku dni:\n\n" + json,

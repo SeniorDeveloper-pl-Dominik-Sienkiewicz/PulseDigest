@@ -190,6 +190,15 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `lab-announcements.lookback-hours` | `104`                | Window for new posts on AI-lab blogs (Anthropic, OpenAI, Google) |
 | `lab-announcements.post-fetch-limit` | `15`               | Max post pages fetched per JSONLD source (listings have no dates) |
 | `lab-announcements.sources`    | 5 sources                | Per-source `name` + `strategy` (SANITY/JSONLD/OPENAI_DEV) + `listing-url` |
+| `web-search.enabled`           | `true`                   | Enables the hybrid Tavily + Gemini Search Grounding source |
+| `web-search.lookback-days`     | `7`                      | Hard publication-date cutoff in days for web search hits |
+| `web-search.max-results-per-query` | `5`                  | Max hits requested per configured search query           |
+| `web-search.tavily.base-url`   | `https://api.tavily.com` | Tavily Search API base URL                               |
+| `web-search.tavily.api-key`    | `""` (`TAVILY_API_KEY`)  | Optional Tavily API key; blank skips Tavily gracefully   |
+| `web-search.gemini.base-url`   | `https://generativelanguage.googleapis.com` | Gemini API base URL for Google Search Grounding |
+| `web-search.gemini.api-key`    | `""` (`GEMINI_API_KEY`)  | Optional Gemini API key; blank skips Gemini gracefully   |
+| `web-search.gemini.model`      | `gemini-2.5-flash`       | Gemini model used with `google_search` grounding tool    |
+| `web-search.queries`           | 5 queries                | Per-query `label`, `pool` (`REGULATORY`/`MARKET`/`TECH`), and `query` |
 
 ## Source adapters (`report.<source>.*`)
 
@@ -219,6 +228,7 @@ documented *nowhere* fails the build — so a new adapter cannot ship undocument
 | `report.conference-talks.*` | YouTube channels, lookback window, per-channel cap |
 | `report.lab-announcements.*` | AI-lab blogs and their parsing strategies, lookback window |
 | `report.social.*` | Bluesky handles and Mastodon hashtags, per-network like floors, caps |
+| `report.web-search.*` | Hybrid web search (Tavily + Gemini Search Grounding) queries, lookback window, API keys |
 
 ## Why the social floors differ (K6)
 

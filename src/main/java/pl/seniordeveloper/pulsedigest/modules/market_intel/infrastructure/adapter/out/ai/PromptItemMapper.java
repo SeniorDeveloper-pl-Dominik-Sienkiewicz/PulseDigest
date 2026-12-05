@@ -16,7 +16,9 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Security
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SocialPost;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SoftwareRelease;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit;
 
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -225,6 +227,20 @@ final class PromptItemMapper {
                 KEY_URL, post.url(),
                 KEY_ENGAGEMENT, post.likeCount(),
                 KEY_TEXT_PREVIEW, text.substring(0, Math.min(300, text.length()))
+        );
+    }
+
+    static Map<String, Object> mapWebSearchHit(WebSearchHit hit) {
+        String poolSuffix = hit.pool() == null || hit.pool().isBlank()
+                ? ""
+                : "/" + hit.pool().strip().toLowerCase(Locale.ROOT);
+        String snippet = hit.snippet() != null ? hit.snippet() : "";
+        return Map.of(
+                KEY_SOURCE, "WebSearch" + poolSuffix,
+                KEY_TITLE, hit.title(),
+                KEY_URL, hit.url(),
+                KEY_ENGAGEMENT, 0,
+                KEY_TEXT_PREVIEW, snippet.substring(0, Math.min(300, snippet.length()))
         );
     }
 

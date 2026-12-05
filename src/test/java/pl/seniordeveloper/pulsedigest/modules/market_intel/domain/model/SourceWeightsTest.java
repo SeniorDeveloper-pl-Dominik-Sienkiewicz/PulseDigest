@@ -25,6 +25,10 @@ class SourceWeightsTest {
         assertThat(SourceWeights.of("Twitter/X")).isCloseTo(0.40, within(0.001));
         assertThat(SourceWeights.of("Bluesky")).isCloseTo(0.45, within(0.001));
         assertThat(SourceWeights.of("Mastodon")).isCloseTo(0.45, within(0.001));
+        assertThat(SourceWeights.of("WebSearch/regulatory")).isCloseTo(0.80, within(0.001));
+        assertThat(SourceWeights.of("WebSearch/market")).isCloseTo(0.70, within(0.001));
+        assertThat(SourceWeights.of("WebSearch")).isCloseTo(0.65, within(0.001));
+        assertThat(SourceWeights.of("WebSearch/tech")).isCloseTo(0.65, within(0.001));
     }
 
     @Test

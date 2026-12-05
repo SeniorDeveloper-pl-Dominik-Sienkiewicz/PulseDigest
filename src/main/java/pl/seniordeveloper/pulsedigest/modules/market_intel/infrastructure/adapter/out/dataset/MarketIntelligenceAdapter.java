@@ -18,6 +18,7 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Security
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SocialPost;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SoftwareRelease;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Tweet;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.WebSearchHit;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.MarketIntelligencePort;
 
 import java.util.List;
@@ -42,6 +43,7 @@ public class MarketIntelligenceAdapter implements MarketIntelligencePort {
     private final ConferenceTalksAdapter conferenceTalksAdapter;
     private final SocialSearchAdapter socialSearchAdapter;
     private final LabAnnouncementsAdapter labAnnouncementsAdapter;
+    private final WebSearchAdapter webSearchAdapter;
 
     @Override
     public List<Tweet> fetchInfluencerTweets() {
@@ -131,6 +133,11 @@ public class MarketIntelligenceAdapter implements MarketIntelligencePort {
     @Override
     public List<LabAnnouncement> fetchLabAnnouncements() {
         return labAnnouncementsAdapter.fetchAnnouncements();
+    }
+
+    @Override
+    public List<WebSearchHit> fetchWebSearchHits() {
+        return webSearchAdapter.fetchWebSearchHits();
     }
 
 }

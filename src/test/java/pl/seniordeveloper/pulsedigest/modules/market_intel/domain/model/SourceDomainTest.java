@@ -71,4 +71,17 @@ class SourceDomainTest {
     void unknownSourceResolvesToSocial() {
         assertThat(SourceDomain.from("unknown-source")).isEqualTo(SourceDomain.SOCIAL);
     }
+
+    @Test
+    void regulatoryWebSearchAndPolishRegulatoryRssResolveToRegulatory() {
+        assertThat(SourceDomain.from("WebSearch/regulatory")).isEqualTo(SourceDomain.REGULATORY);
+        assertThat(SourceDomain.from("RSS/Prawo.pl")).isEqualTo(SourceDomain.REGULATORY);
+        assertThat(SourceDomain.from("RSS/UODO")).isEqualTo(SourceDomain.REGULATORY);
+        assertThat(SourceDomain.from("RSS/CERT Polska")).isEqualTo(SourceDomain.REGULATORY);
+    }
+
+    @Test
+    void marketWebSearchResolvesToMarket() {
+        assertThat(SourceDomain.from("WebSearch/market")).isEqualTo(SourceDomain.MARKET);
+    }
 }
