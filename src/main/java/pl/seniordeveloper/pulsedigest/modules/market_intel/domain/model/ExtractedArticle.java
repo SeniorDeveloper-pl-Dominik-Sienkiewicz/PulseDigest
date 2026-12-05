@@ -10,4 +10,14 @@ public record ExtractedArticle(
         int httpStatus,
         String extractor
 ) {
+
+    /** Returns {@code true} when the origin confirmed the URL is dead (404 or 410). */
+    public boolean isDeadLink() {
+        return httpStatus == 404 || httpStatus == 410;
+    }
+
+    /** Returns {@code true} when readable article text was extracted. */
+    public boolean hasContent() {
+        return plainText != null && !plainText.isBlank();
+    }
 }

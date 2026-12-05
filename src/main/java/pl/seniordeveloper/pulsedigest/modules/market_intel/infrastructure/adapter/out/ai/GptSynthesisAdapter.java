@@ -195,7 +195,8 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
     private static ReportData rejoinMetadata(ReportData report, PromptPayload payload) {
         int returned = report.items() != null ? report.items().size() : 0;
         ReportData rejoined = applyContentVerification(
-                report.withRejoinedMetadata(payload.inputMeta()), payload.extractedArticles());
+                report.withRejoinedMetadata(payload.inputMeta()), payload.extractedArticles())
+                .withExtractedArticles(payload.extractedArticles());
         int kept = rejoined.items() != null ? rejoined.items().size() : 0;
         int rejected = returned - kept;
         if (rejected > 0) {
@@ -213,8 +214,10 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
             return report;
         }
         List<DigestItem> verified = report.items().stream()
-                .map(item -> item.withContentVerified(
-                        extractedArticles.containsKey(UrlCanonicalizer.canonicalize(item.url()))))
+                .map(item -> {
+                    ExtractedArticle article = extractedArticles.get(UrlCanonicalizer.canonicalize(item.url()));
+                    return item.withContentVerified(article != null && article.hasContent());
+                })
                 .toList();
         return report.withItems(verified);
     }

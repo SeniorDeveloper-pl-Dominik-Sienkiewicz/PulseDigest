@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ExtractedArticle;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ArticleContentPort;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ArticleFetchProperties;
+import pl.seniordeveloper.pulsedigest.shared.util.UrlCanonicalizer;
 
 import java.util.Optional;
 
@@ -49,6 +50,10 @@ public class ArticleContentAdapter implements ArticleContentPort {
             HttpArticleContentFetcher.FetchOutcome outcome = httpFetcher.fetch(url);
             if (outcome.article() != null) {
                 return Optional.of(outcome.article());
+            }
+            if (outcome.httpStatus() == 404 || outcome.httpStatus() == 410) {
+                return Optional.of(new ExtractedArticle(
+                        UrlCanonicalizer.canonicalize(url), "", null, outcome.httpStatus(), "http"));
             }
             if (outcome.fallbackEligible() && properties.firecrawl().isConfigured() && firecrawlFetcher != null) {
                 log.debug("Falling back to Firecrawl for {} (httpStatus={})", url, outcome.httpStatus());

@@ -152,6 +152,28 @@ class ArticleContentAdapterIT {
     }
 
     @Test
+    void returnsDeadLinkMetadataOnHttp404And410WithoutCallingFirecrawl() {
+        articleServer.stubFor(get(urlPathEqualTo("/missing"))
+                .willReturn(aResponse().withStatus(404)));
+        articleServer.stubFor(get(urlPathEqualTo("/gone"))
+                .willReturn(aResponse().withStatus(410)));
+
+        ArticleContentAdapter adapter = new ArticleContentAdapter(
+                propertiesWithFirecrawl(10), objectMapper);
+
+        Optional<ExtractedArticle> notFound = adapter.fetch("http://localhost:" + articleServer.port() + "/missing");
+        Optional<ExtractedArticle> gone = adapter.fetch("http://localhost:" + articleServer.port() + "/gone");
+
+        assertThat(notFound).isPresent();
+        assertThat(notFound.get().httpStatus()).isEqualTo(404);
+        assertThat(notFound.get().plainText()).isEmpty();
+        assertThat(gone).isPresent();
+        assertThat(gone.get().httpStatus()).isEqualTo(410);
+        assertThat(gone.get().plainText()).isEmpty();
+        firecrawlServer.verify(0, postRequestedFor(urlPathEqualTo("/v1/scrape")));
+    }
+
+    @Test
     void returnsEmptyGracefullyWhenHttpTimesOut() {
         articleServer.stubFor(get(urlPathEqualTo("/slow"))
                 .willReturn(aResponse()
