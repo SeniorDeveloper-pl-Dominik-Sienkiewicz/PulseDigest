@@ -102,6 +102,14 @@ class SectionTogglesTest {
                                 "Kept", "https://example.com/kept", "Hacker News", "Java/JVM",
                                 java.time.Instant.now().minusSeconds(86_400))), 1))
                 .withDependencyReleases(java.util.List.of())
+                .withRegulatoryDeadlines(java.util.List.of(
+                        new pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RegulatoryDeadline(
+                                "KSeF mikrofirmy", today.plusDays(25), "KSeF",
+                                "Koniec zwolnienia dla mikroprzedsiębiorców", today)))
+                .withStackVulnerabilities(java.util.List.of(
+                        new pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.StackVulnerability(
+                                "CVE-2026-1234", "PyPI", "langchain", "0.3.0", "0.3.14",
+                                "HIGH", "SSRF in loader", "https://osv.dev/vulnerability/CVE-2026-1234")))
                 .withReadingBudget(new pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model
                         .ReadingBudget(7, 15));
     }

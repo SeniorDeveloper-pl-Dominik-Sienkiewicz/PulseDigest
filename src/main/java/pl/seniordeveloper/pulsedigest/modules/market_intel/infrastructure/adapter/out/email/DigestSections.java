@@ -15,7 +15,9 @@ public final class DigestSections {
     static final String DEALS = "deals";
     static final String WEEKLY_RECAP = "weekly-recap";
     static final String DEPENDENCY_RADAR = "dependency-radar";
+    static final String STACK_SECURITY = "stack-security";
     static final String EOL = "eol";
+    static final String REGULATORY_RADAR = "regulatory-radar";
     static final String CALL_FOR_PAPERS = "call-for-papers";
     static final String SAVED = "saved";
     static final String TABLES = "tables";
@@ -31,8 +33,8 @@ public final class DigestSections {
     /** Every key, for the test that keeps configuration from naming a section that does not exist. */
     static final java.util.Set<String> ALL = java.util.Set.of(
             CRITICAL_TRENDS, MUST_KNOW, INSIGHTS, DEALS, WEEKLY_RECAP,
-            DEPENDENCY_RADAR, EOL, CALL_FOR_PAPERS, SAVED, TABLES, READING_BUDGET,
-            SCORE_EXPLANATIONS, FOOTER_INTAKE);
+            DEPENDENCY_RADAR, STACK_SECURITY, EOL, REGULATORY_RADAR, CALL_FOR_PAPERS,
+            SAVED, TABLES, READING_BUDGET, SCORE_EXPLANATIONS, FOOTER_INTAKE);
 
     private DigestSections() {
     }

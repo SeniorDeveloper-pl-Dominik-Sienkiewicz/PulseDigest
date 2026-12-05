@@ -5,7 +5,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ArticleFetchPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.EolPolicy;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RegulatoryRadarPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EolNotice;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RegulatoryDeadline;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.DeliveryGuardPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.FeedbackNudgePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RetrospectivePolicy;
@@ -33,6 +35,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.SourcesProper
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.TwitterProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.InterestProfileProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ReaderProfileProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RegulatoryRadarProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ReportHistoryProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ResearchProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ScoringProperties;
@@ -99,6 +102,16 @@ public class MarketIntelBootstrap {
         return new EolPolicy(eol.enabled(), eol.warnWithinMonths(), eol.validAsOf(),
                 eol.entries().stream()
                         .map(e -> new EolNotice(e.name(), e.date(), eol.validAsOf()))
+                        .toList());
+    }
+
+    @Bean
+    RegulatoryRadarPolicy regulatoryRadarPolicy(RegulatoryRadarProperties regulatory) {
+        return new RegulatoryRadarPolicy(regulatory.enabled(), regulatory.warnWithinMonths(),
+                regulatory.validAsOf(),
+                regulatory.entries().stream()
+                        .map(e -> new RegulatoryDeadline(e.name(), e.date(), e.regulation(),
+                                e.impact(), regulatory.validAsOf()))
                         .toList());
     }
 

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DependencyCoordinate;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DependencyProfile;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.StackComponent;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.DependencyProfilePort;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.DependencyProfileProperties;
 
@@ -71,19 +72,52 @@ public class BuildFileDependencyProfileAdapter implements DependencyProfilePort 
             }
         }
 
+        List<StackComponent> pypiPackages = parsePypi(properties.pypi());
+        List<StackComponent> infraComponents = parseInfra(properties.infra());
+
         if (!scanned.isEmpty()) {
-            log.info("dependency-profile source=build-files files={} coordinates={}",
-                    scanned.size(), found.size());
-            return new DependencyProfile(List.copyOf(found.values()), true, scanned);
+            log.info("dependency-profile source=build-files files={} coordinates={} pypi={} infra={}",
+                    scanned.size(), found.size(), pypiPackages.size(), infraComponents.size());
+            return new DependencyProfile(List.copyOf(found.values()), true, scanned,
+                    pypiPackages, infraComponents);
         }
 
         List<DependencyCoordinate> declared = properties.coordinates().stream()
                 .map(BuildFileDependencyProfileAdapter::parseDeclared)
                 .filter(DependencyCoordinate::isComplete)
                 .toList();
-        log.info("dependency-profile source=configuration coordinates={} (no build file was readable"
-                + " at {} configured path(s) — normal in CI)", declared.size(), properties.projectPaths().size());
-        return new DependencyProfile(declared, false, List.of());
+        log.info("dependency-profile source=configuration coordinates={} pypi={} infra={} "
+                + "(no build file was readable at {} configured path(s) — normal in CI)",
+                declared.size(), pypiPackages.size(), infraComponents.size(),
+                properties.projectPaths().size());
+        return new DependencyProfile(declared, false, List.of(), pypiPackages, infraComponents);
+    }
+
+    private static List<StackComponent> parsePypi(List<String> entries) {
+        if (entries == null || entries.isEmpty()) {
+            return List.of();
+        }
+        return entries.stream()
+                .filter(entry -> entry != null && !entry.isBlank())
+                .map(entry -> {
+                    int eq = entry.indexOf("==");
+                    if (eq > 0) {
+                        return new StackComponent("PyPI", entry.substring(0, eq), entry.substring(eq + 2));
+                    }
+                    return new StackComponent("PyPI", entry, "");
+                })
+                .filter(StackComponent::isComplete)
+                .toList();
+    }
+
+    private static List<StackComponent> parseInfra(List<DependencyProfileProperties.InfraComponent> entries) {
+        if (entries == null || entries.isEmpty()) {
+            return List.of();
+        }
+        return entries.stream()
+                .map(c -> new StackComponent(c.ecosystem(), c.name(), c.version() != null ? c.version() : ""))
+                .filter(StackComponent::isComplete)
+                .toList();
     }
 
     /** Resolves a configured path to the build files under it; a file path is taken as-is. */

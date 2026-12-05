@@ -119,8 +119,8 @@ flowchart LR
     app -->|"--publish-archive:<br/>static site"| pages
 ```
 
-The Maven Central release radar is wired as well, but sends no request with the committed
-configuration, because `report.dependency-profile` lists no projects and no coordinates. Every
+The Maven Central release radar and OSV.dev vulnerability radar are wired as well, but send no request with the committed
+configuration, because `report.dependency-profile` lists no projects, coordinates, PyPI packages or infra components. Every
 service, with its switch, is in [Integrations](#integrations).
 
 ### One scheduled run, end to end
@@ -248,6 +248,7 @@ the workflows today. The logos only identify the services.
 | confs.tech | Calls for Papers closing within 120 days, in 5 topics | JSON from `tech-conferences/conference-data` on raw.githubusercontent.com | On (`report.call-for-papers.enabled`) |
 | <img src="https://cdn.simpleicons.org/x/000000/ffffff" alt="X" height="16"> X | Posts by 24 accounts and 4 topic queries | API v2 search, bearer token | Off (`report.sources.disabled`, K7) |
 | Maven Central | Release radar for the reader's own dependencies | REST `search.maven.org` | Enabled, but no request: `report.dependency-profile` is empty |
+| OSV.dev | Deterministic stack vulnerability and patch radar (`Maven`, `PyPI`, `infra`) | REST `POST api.osv.dev/v1/querybatch` + `GET /v1/vulns/{id}` | Enabled, but no request while `report.dependency-profile` has no pinned versions |
 | <img src="https://cdn.simpleicons.org/sonarqubecloud" alt="SonarQube Cloud" height="16"> SonarQube Cloud | The quality gate and coverage badges above | Gradle `sonar` task in the `sonarcloud` job | When `SONAR_TOKEN` is set |
 
 ## Documentation

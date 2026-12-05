@@ -34,6 +34,7 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ProductHuntPr
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RedditProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.PreScoringProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ReaderProfileProperties;
+import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.RegulatoryRadarProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ReportHistoryProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ResearchProperties;
 import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.ScoringProperties;
@@ -87,7 +88,8 @@ import pl.seniordeveloper.pulsedigest.shared.infrastructure.config.WebSearchProp
         SemanticClusteringProperties.class,
         SocialProperties.class,
         ArticleFetchProperties.class,
-        WebSearchProperties.class
+        WebSearchProperties.class,
+        RegulatoryRadarProperties.class
 })
 public final class PulseDigestApplication {
 

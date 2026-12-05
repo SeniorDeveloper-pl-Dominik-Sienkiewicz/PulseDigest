@@ -78,6 +78,8 @@ class ReportDataWitherTest {
         assertThat(report.withEolNotices(null).eolNotices()).isEmpty();
         assertThat(report.withSilentSources(null).silentSources()).isEmpty();
         assertThat(report.withCallsForPapers(null).callsForPapers()).isEmpty();
+        assertThat(report.withRegulatoryDeadlines(null).regulatoryDeadlines()).isEmpty();
+        assertThat(report.withStackVulnerabilities(null).stackVulnerabilities()).isEmpty();
     }
 
     @Test
