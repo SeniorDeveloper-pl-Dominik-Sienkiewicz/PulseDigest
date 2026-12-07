@@ -10,7 +10,8 @@
 //   supabase secrets set FEEDBACK_SIGNING_SECRET=<the same value the digest signs with>
 //
 // --no-verify-jwt is required and is not a shortcut: the caller is a mail client following a link,
-// which carries no Supabase JWT. What authenticates the request is the HMAC in `sig`, below.
+// which carries no Supabase JWT. What authenticates the request is the HMAC in `sig`, below, so the
+// function fails closed: without FEEDBACK_SIGNING_SECRET it refuses every vote with a 503.
 //
 // See receiver/README.md for the contract and for what is verified where.
 
@@ -35,6 +36,11 @@ const supabase = createClient(
 const signingSecret = Deno.env.get("FEEDBACK_SIGNING_SECRET") ?? "";
 
 Deno.serve(async (request: Request) => {
+  if (!signingSecret) {
+    console.error("FEEDBACK_SIGNING_SECRET is not set; refusing the vote");
+    return page(503, "Głosowanie jest chwilowo niedostępne. Spróbuj ponownie później.");
+  }
+
   const params = new URL(request.url).searchParams;
   const itemUrl = params.get("url") ?? "";
   const rawVote = params.get("vote") ?? "";
@@ -51,13 +57,11 @@ Deno.serve(async (request: Request) => {
     return page(400, "Nieprawidłowy link.");
   }
 
-  if (signingSecret) {
-    const canonical = [itemUrl, rawVote.toLowerCase(), source, category, edition].join("|");
-    if (!await signatureMatches(canonical, signature)) {
-      // Deliberately indistinguishable from the 400 above: a verifier that explains which part
-      // failed is a verifier that helps someone fix a forgery.
-      return page(400, "Nieprawidłowy link.");
-    }
+  const canonical = [itemUrl, rawVote.toLowerCase(), source, category, edition].join("|");
+  if (!await signatureMatches(canonical, signature)) {
+    // Deliberately indistinguishable from the 400 above: a verifier that explains which part
+    // failed is a verifier that helps someone fix a forgery.
+    return page(400, "Nieprawidłowy link.");
   }
 
   const { error } = await supabase.from("feedback").insert({

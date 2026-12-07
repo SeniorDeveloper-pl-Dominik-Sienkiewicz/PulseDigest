@@ -124,7 +124,8 @@ drift apart silently.
 - The receiver is trusted to **uppercase the vote** and to write nothing else. That obligation lives
   outside this repository, which is why `FeedbackVoteContractIT` pins all three sides of it against a
   real Postgres rather than assuming.
-- Unsigned links still work, deliberately: signing can be rolled out before the receiver verifies it.
+- The receiver fails closed: without `FEEDBACK_SIGNING_SECRET` it refuses every vote with a 503,
+  and an unsigned link is rejected like a forged one.
 
 ## Delivery and spend
 

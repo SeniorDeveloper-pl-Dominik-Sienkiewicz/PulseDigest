@@ -67,6 +67,23 @@ class FeedbackReceiverContractTest {
                 .contains("[itemUrl, rawVote.toLowerCase(), source, category, edition].join(\"|\")");
     }
 
+    /**
+     * The receiver is a public endpoint deployed with {@code --no-verify-jwt}; the HMAC is its only
+     * authentication. A missing {@code FEEDBACK_SIGNING_SECRET} must therefore refuse every vote, not
+     * skip verification. Deno cannot run in this build, so the guard is pinned in the source.
+     */
+    @Test
+    void theReceiverRefusesEveryVoteWhenTheSigningSecretIsMissing() {
+        String receiver = read(repositoryRoot().resolve(Path.of("receiver", "index.ts")));
+
+        assertThat(receiver)
+                .as("an unset secret must fail closed with a 503 before any parameter is read")
+                .contains("if (!signingSecret) {\n    console.error(")
+                .contains("return page(503, ")
+                .as("verification must not be conditional on the secret being set")
+                .doesNotContain("if (signingSecret) {");
+    }
+
     private static String read(Path file) {
         try {
             return Files.readString(file);

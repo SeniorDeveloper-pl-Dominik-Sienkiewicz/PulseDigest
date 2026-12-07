@@ -24,13 +24,13 @@ nobody could read, test or redeploy from source.
 ## The contract
 
 ```
-GET ?url=<item url>&vote=up|down|save&source=<source>&category=<category>&edition=<YYYY-MM-DD>[&sig=<HMAC>]
+GET ?url=<item url>&vote=up|down|save&source=<source>&category=<category>&edition=<YYYY-MM-DD>&sig=<HMAC>
 ```
 
 | Obligation | Why it is the receiver's and not the batch's |
 |---|---|
 | **Uppercase the vote** | The mail emits `vote=up`; the column is `CHECK (vote IN ('UP','DOWN','SAVE'))` and both reading queries match on the uppercase form. Skip this one call and every vote is either rejected by the constraint or silently uncounted. `FeedbackVoteContractIT` exists because this obligation was once written nowhere. |
-| **Verify `sig` when a secret is set** | HMAC-SHA256 over `url\|vote\|source\|category\|edition`, URL-safe Base64 without padding, compared in constant time. The vote is lowercased before signing, because that is the form the link carries. |
+| **Verify `sig`, and fail closed without a secret** | Without `FEEDBACK_SIGNING_SECRET` every request gets a 503 and nothing is written; a missing or wrong `sig` gets a 400. HMAC-SHA256 over `url\|vote\|source\|category\|edition`, URL-safe Base64 without padding, compared in constant time. The vote is lowercased before signing, because that is the form the link carries. |
 | **Treat a unique violation as success** | The partial unique index on `(item_url, edition)` is what stops a mail scanner that prefetches all three links from writing three rows. First vote wins; a duplicate is not an error the reader should see. |
 | **Answer with a page** | The caller is a person who clicked a link in an email, not an API client. |
 | **Never expose the service-role key** | The row is written for an unauthenticated reader, which no anon key may do. The reader's browser only ever receives the HTML. |
@@ -53,7 +53,8 @@ never cast. That is recorded in [docs/security.md](../docs/security.md) rather t
 deno test --allow-env receiver/
 ```
 
-Two assertions, both about the HMAC agreement. They are not part of `./gradlew check` — CI has no
+Two assertions, both about the HMAC agreement. `FeedbackReceiverContractTest` also pins, in the
+source, the fail-closed guard for a missing secret. They are not part of `./gradlew check` — CI has no
 Deno, and a second toolchain for two assertions is a bad trade. They cannot drift from the Java side
 regardless: `FeedbackReceiverContractTest` computes the vector with the production signer and asserts
 that `index_test.ts` pins the same secret, message and signature, and that `index.ts` builds the
