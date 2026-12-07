@@ -33,6 +33,9 @@ The full index, with statuses, is [docs/adr/README.md](docs/adr/README.md).
 - `@Data`, `@UtilityClass` and `@SneakyThrows` from Lombok (use records or explicit constructors)
 - Any wildcard imports (`import java.util.*`)
 
+Row-level security enabled with no policies (`V6__enable_row_level_security.sql`) is the intended
+deny-all for the server-only tables in Supabase `public`; enable it on every new table the same way.
+
 ---
 
 ## Module Structure (Hexagonal Architecture)
