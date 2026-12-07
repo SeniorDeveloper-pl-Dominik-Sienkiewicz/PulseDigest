@@ -84,7 +84,7 @@ public class ConfsTechCallForPapersAdapter implements CallForPapersPort {
             }
             return List.of(objectMapper.readValue(body, Conference[].class));
         } catch (Exception e) {
-            log.debug("No call-for-papers data for {}/{}: {}", year, topic, e.getMessage());
+            log.debug("No call-for-papers data for {}/{}: {}", year, topic, e.getMessage(), e);
             return List.of();
         }
     }

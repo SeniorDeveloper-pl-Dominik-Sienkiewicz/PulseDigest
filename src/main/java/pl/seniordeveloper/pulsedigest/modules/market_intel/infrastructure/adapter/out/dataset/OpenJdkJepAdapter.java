@@ -87,7 +87,7 @@ public class OpenJdkJepAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("OpenJDK JEP parse failed: {}", e.getMessage());
+            log.warn("OpenJDK JEP parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

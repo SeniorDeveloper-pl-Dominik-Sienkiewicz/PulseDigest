@@ -145,7 +145,7 @@ public class BuildFileDependencyProfileAdapter implements DependencyProfilePort 
             }
             text = Files.readString(buildFile, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            log.warn("dependency-profile could not read {}: {}", buildFile, e.getMessage());
+            log.warn("dependency-profile could not read {}: {}", buildFile, e.getMessage(), e);
             return List.of();
         }
         String origin = buildFile.toString();

@@ -92,7 +92,7 @@ public class ShortlistArticleEnricher {
         return CompletableFuture.supplyAsync(() -> fetchSafely(url), dataFetchExecutor)
                 .orTimeout(policy.timeoutSeconds(), TimeUnit.SECONDS)
                 .exceptionally(ex -> {
-                    log.debug("Shortlist deep fetch failed or timed out for {}: {}", url, ex.getMessage());
+                    log.debug("Shortlist deep fetch failed or timed out for {}: {}", url, ex.getMessage(), ex);
                     return Optional.empty();
                 });
     }
@@ -101,7 +101,7 @@ public class ShortlistArticleEnricher {
         try {
             return articleContentPort.fetch(url);
         } catch (Exception e) {
-            log.debug("ArticleContentPort threw for {}: {}", url, e.getMessage());
+            log.debug("ArticleContentPort threw for {}: {}", url, e.getMessage(), e);
             return Optional.empty();
         }
     }

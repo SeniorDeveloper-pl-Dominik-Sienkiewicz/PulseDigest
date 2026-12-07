@@ -146,7 +146,7 @@ public class GptSynthesisAdapter implements LlmSynthesisPort {
                 throw e;
             } catch (LlmSynthesisException e) {
                 lastFailure = e;
-                log.warn("Próba {}/{} wywołania {} nieudana: {}", attempt, MAX_ATTEMPTS, model, e.getMessage());
+                log.warn("Próba {}/{} wywołania {} nieudana: {}", attempt, MAX_ATTEMPTS, model, e.getMessage(), e);
                 if (attempt < MAX_ATTEMPTS) {
                     backoff(attempt);
                 }

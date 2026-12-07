@@ -55,7 +55,7 @@ public class MastodonSearchAdapter {
             } catch (Exception e) {
                 failed++;
                 lastError = e;
-                log.warn("Mastodon tag '{}' fetch failed: {}", tag, e.getMessage());
+                log.warn("Mastodon tag '{}' fetch failed: {}", tag, e.getMessage(), e);
             }
         }
         if (failed == hashtags.size()) {
@@ -89,7 +89,7 @@ public class MastodonSearchAdapter {
             }
             return posts;
         } catch (Exception e) {
-            log.warn("Mastodon parse failed: {}", e.getMessage());
+            log.warn("Mastodon parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

@@ -350,7 +350,7 @@ public class GenerateMarketReportProcessor {
         try {
             return reportHistoryPort.recentEditions(reportHistoryPolicy.lookbackDays());
         } catch (Exception e) {
-            log.warn("Report history unavailable — publishing without trend memory: {}", e.getMessage());
+            log.warn("Report history unavailable — publishing without trend memory: {}", e.getMessage(), e);
             return List.of();
         }
     }
@@ -382,7 +382,7 @@ public class GenerateMarketReportProcessor {
             log.warn("[{}] Failure alert sent ({} account(s) to top up) via {}",
                     jobId, accounts.size(), receipt.provider());
         } catch (Exception alertFailure) {
-            log.error("[{}] Failed to send failure alert: {}", jobId, alertFailure.getMessage());
+            log.error("[{}] Failed to send failure alert: {}", jobId, alertFailure.getMessage(), alertFailure);
         }
     }
 

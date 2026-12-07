@@ -54,7 +54,7 @@ public class RedditSearchAdapter {
                 QuotaErrors.rethrowIfQuota(e);
                 failed++;
                 lastError = e;
-                log.warn("Błąd pobierania r/{}: {}", subreddit, e.getMessage());
+                log.warn("Błąd pobierania r/{}: {}", subreddit, e.getMessage(), e);
             }
         }
         if (failed > 0 && failed == cfg.subreddits().size()) {
@@ -114,7 +114,7 @@ public class RedditSearchAdapter {
         try {
             response = objectMapper.readValue(json, RedditResponse.class);
         } catch (Exception e) {
-            log.warn("Reddit r/{} parse failed: {}", subreddit, e.getMessage());
+            log.warn("Reddit r/{} parse failed: {}", subreddit, e.getMessage(), e);
             return List.of();
         }
         if (response.data() == null || response.data().children() == null) {

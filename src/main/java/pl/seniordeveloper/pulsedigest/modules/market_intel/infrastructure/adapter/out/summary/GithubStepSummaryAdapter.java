@@ -123,7 +123,7 @@ public class GithubStepSummaryAdapter implements RunSummaryPort {
             Files.writeString(Path.of(target), markdown, StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (Exception e) {
-            log.warn("Could not write the run summary to {}: {}", target, e.getMessage());
+            log.warn("Could not write the run summary to {}: {}", target, e.getMessage(), e);
         }
     }
 }

@@ -77,7 +77,7 @@ public class TechnologyRadarAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("Tech Radar parse failed: {}", e.getMessage());
+            log.warn("Tech Radar parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

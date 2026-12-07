@@ -46,7 +46,7 @@ public class ReaderProfileService {
             Optional<ReaderProfile> current = redistilIfDue(today, evidence, stored).or(() -> stored);
             return current.map(profile -> profile.activeOn(today, policy.hypothesisTtlDays()));
         } catch (Exception e) {
-            log.warn("Reader profile unavailable — publishing without it: {}", e.getMessage());
+            log.warn("Reader profile unavailable — publishing without it: {}", e.getMessage(), e);
             return Optional.empty();
         }
     }

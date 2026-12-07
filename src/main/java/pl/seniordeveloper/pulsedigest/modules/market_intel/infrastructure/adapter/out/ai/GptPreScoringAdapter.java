@@ -75,7 +75,7 @@ public class GptPreScoringAdapter implements PreScoringPort {
                     scores.size(), candidates.size(), llm.preScoring().model());
             return scores;
         } catch (Exception e) {
-            log.warn("Pre-scoring call failed, sending the full payload to the main model: {}", e.getMessage());
+            log.warn("Pre-scoring call failed, sending the full payload to the main model: {}", e.getMessage(), e);
             return Map.of();
         }
     }

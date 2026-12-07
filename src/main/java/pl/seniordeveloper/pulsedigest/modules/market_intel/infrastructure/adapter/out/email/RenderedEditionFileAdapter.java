@@ -39,7 +39,7 @@ public class RenderedEditionFileAdapter implements EditionArchivePort {
         } catch (Exception e) {
             // Best-effort by contract: the digest itself succeeded, and losing a local copy of it is
             // not worth failing the run over. The workflow's artifact step simply finds no file.
-            log.warn("Could not write the rendered edition to {}: {}", outputPath, e.getMessage());
+            log.warn("Could not write the rendered edition to {}: {}", outputPath, e.getMessage(), e);
         }
     }
 }

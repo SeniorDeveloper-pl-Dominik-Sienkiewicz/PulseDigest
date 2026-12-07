@@ -73,7 +73,7 @@ final class HttpArticleContentFetcher {
                         return extractFromHtml(url, body, status);
                     });
         } catch (Exception e) {
-            log.debug("HTTP article fetch failed for {}: {}", url, e.getMessage());
+            log.debug("HTTP article fetch failed for {}: {}", url, e.getMessage(), e);
             return new FetchOutcome(null, false, 0);
         }
     }

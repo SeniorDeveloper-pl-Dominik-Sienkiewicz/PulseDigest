@@ -67,7 +67,7 @@ public class GithubReleasesAdapter {
                 QuotaErrors.rethrowIfQuota(e);
                 failed++;
                 lastError = e;
-                log.warn("GitHub Releases fetch failed for {}: {}", repo, e.getMessage());
+                log.warn("GitHub Releases fetch failed for {}: {}", repo, e.getMessage(), e);
             }
         }
         if (failed > 0 && failed == properties.repositories().size()) {
@@ -104,7 +104,7 @@ public class GithubReleasesAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("GitHub Releases parse failed for {}: {}", repoFullName, e.getMessage());
+            log.warn("GitHub Releases parse failed for {}: {}", repoFullName, e.getMessage(), e);
             return List.of();
         }
     }

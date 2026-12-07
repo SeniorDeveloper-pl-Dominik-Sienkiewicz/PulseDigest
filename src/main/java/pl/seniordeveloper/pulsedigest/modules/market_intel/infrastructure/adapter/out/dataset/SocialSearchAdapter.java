@@ -47,14 +47,14 @@ public class SocialSearchAdapter {
         } catch (Exception e) {
             failed++;
             lastError = e;
-            log.warn("Bluesky source failed: {}", e.getMessage());
+            log.warn("Bluesky source failed: {}", e.getMessage(), e);
         }
         try {
             all.addAll(mastodonSearchAdapter.fetchPosts(perAccountLimit));
         } catch (Exception e) {
             failed++;
             lastError = e;
-            log.warn("Mastodon source failed: {}", e.getMessage());
+            log.warn("Mastodon source failed: {}", e.getMessage(), e);
         }
         if (failed == 2) {
             throw new IllegalStateException("Both social networks failed; last: "

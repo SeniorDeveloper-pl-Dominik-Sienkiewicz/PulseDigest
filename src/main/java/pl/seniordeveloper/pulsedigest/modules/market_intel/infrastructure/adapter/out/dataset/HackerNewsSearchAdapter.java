@@ -135,7 +135,7 @@ public class HackerNewsSearchAdapter {
             return new KeywordOutcome(fetchKeyword(keyword, since), null);
         } catch (Exception e) {
             QuotaErrors.rethrowIfQuota(e);
-            log.warn("HN keyword '{}' fetch failed: {}", keyword, e.getMessage());
+            log.warn("HN keyword '{}' fetch failed: {}", keyword, e.getMessage(), e);
             return new KeywordOutcome(List.of(), e);
         }
     }
@@ -172,7 +172,7 @@ public class HackerNewsSearchAdapter {
             }
             return response.hits();
         } catch (Exception e) {
-            log.warn("HN parse failed: {}", e.getMessage());
+            log.warn("HN parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

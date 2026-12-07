@@ -53,7 +53,7 @@ public class BlueskySearchAdapter {
             } catch (Exception e) {
                 failed++;
                 lastError = e;
-                log.warn("Bluesky handle '{}' fetch failed: {}", handle, e.getMessage());
+                log.warn("Bluesky handle '{}' fetch failed: {}", handle, e.getMessage(), e);
             }
         }
         if (failed == handles.size()) {
@@ -92,7 +92,7 @@ public class BlueskySearchAdapter {
             }
             return posts;
         } catch (Exception e) {
-            log.warn("Bluesky parse failed: {}", e.getMessage());
+            log.warn("Bluesky parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

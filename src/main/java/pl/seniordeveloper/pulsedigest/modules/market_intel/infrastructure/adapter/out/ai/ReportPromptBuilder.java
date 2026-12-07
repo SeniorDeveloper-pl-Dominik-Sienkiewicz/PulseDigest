@@ -195,7 +195,7 @@ public class ReportPromptBuilder {
                     inputMetaOf(payload),
                     enriched.extractedArticles());
         } catch (JsonProcessingException e) {
-            log.error("Błąd serializacji payloadu: {}", e.getMessage());
+            log.error("Błąd serializacji payloadu: {}", e.getMessage(), e);
             return new PromptPayload("Oto posty z ostatnich kilku dni:\n\n[]", Map.of());
         }
     }
