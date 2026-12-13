@@ -82,7 +82,7 @@ val testcontainersVersion = "1.21.4"
 val flywayVersion = "13.13.0"
 val wiremockVersion = "3.13.2"
 val dotenvVersion = "5.1.0"
-val jsoupVersion = "1.19.1"
+val jsoupVersion = "1.24.1"
 
 // Classpath for the flywayMigrate task only — the Flyway engine, its Postgres module and the driver.
 // Kept off the app's runtime classpath on purpose: the app assumes the schema exists; migrating it is
