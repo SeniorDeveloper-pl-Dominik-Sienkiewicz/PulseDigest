@@ -226,6 +226,7 @@ Trust any new test or gate only after it has been seen failing on purpose.
 | JaCoCo             | Coverage (80% minimum)   | `./gradlew check`          |
 | ArchUnit           | Architecture enforcement | runs with `./gradlew test` |
 | PIT                | Mutation testing, informational, never a gate | `./gradlew pitest` |
+| Weakened tests     | Tests a PR removes, changes or disables; warns | `test-weakening.yml` in CI |
 
 **Checkstyle limits:**
 
