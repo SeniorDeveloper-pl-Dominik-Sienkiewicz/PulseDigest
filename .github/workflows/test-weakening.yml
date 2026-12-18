@@ -1,0 +1,13 @@
+name: Weakened tests
+
+# Warns about tests a pull request removes, changes or disables; it never fails.
+# https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/Platform/blob/v2.11.0/docs/gates.md#plat-test-001
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-weakening:
+    uses: SeniorDeveloper-pl-Dominik-Sienkiewicz/Platform/.github/workflows/test-weakening.yml@v2.11.0
