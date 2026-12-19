@@ -306,6 +306,14 @@ Three tiers, because what you need depends on how far you want to go:
   off in `report.sources.disabled` (K7). Set it only if you turn the source back on.
 - The feedback receiver is a separate deploy — its source is in [`receiver/`](receiver/README.md),
   and the digest simply renders no 👍/👎 links when `FEEDBACK_RECEIVER_URL` is blank.
+  The `Feedback health` run log reports the number of UP/DOWN rows in the configured feedback
+  lookback (`status=READ`, `voteCount`, `lookbackDays`), including votes without a source label.
+  A zero count is a successful read with no votes, even if saved items exist. `status=NO_DATA`
+  indicates disabled feedback or preview mode, and `status=ERROR` indicates a failed database read;
+  neither carries a vote count. CI logs correlate these events by `jobId`. The event contains no URLs
+  or source labels, and is emitted when the pipeline reaches source-vote aggregation. A failed read
+  stops the edition with a generic error in the job result and failure alert. A zero count alone cannot
+  identify a receiver outage.
 
 
 ## Build commands
