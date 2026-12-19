@@ -6,9 +6,6 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RawCount
 import pl.seniordeveloper.pulsedigest.testing.ResearchResults;
 import pl.seniordeveloper.pulsedigest.testing.TestModels;
 
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ScoringPolicy;
@@ -397,16 +394,15 @@ class GenerateMarketReportProcessorTest {
     }
 
     @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void feedbackReadFailureIsReportedWithoutDatabaseDetails(CapturedOutput output) {
+    void feedbackReadFailureIsReportedWithoutDatabaseDetails() {
         jobTracker.track(ReportJob.pending("feedback-failure"));
         when(researchService.fetchAndFilter()).thenReturn(sampleResearch());
         when(feedbackPort.netVotesBySource(30)).thenThrow(new IllegalStateException("private-details"));
         when(emailPort.sendQuotaAlert(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
-        processor().process("feedback-failure");
-        assertThat(output.toString().lines().filter(line -> line.contains("Feedback health")).toList()).singleElement()
-                .satisfies(line -> assertThat(line).contains("status=\"ERROR\"", "IllegalStateException").doesNotContain("voteCount"));
-        assertThat(output.toString()).doesNotContain("private-details", "Error during report generation");
+        try (var logs = new FeedbackHealthLogCapture("feedback-failure")) {
+            processor().process("feedback-failure");
+            logs.assertSanitizedFailure();
+        }
         ReportJob job = jobTracker.getJob("feedback-failure").orElseThrow();
         assertThat(job.status()).isEqualTo(ReportJobStatus.ERROR);
         assertThat(job.error()).isEqualTo("Feedback vote read failed");
