@@ -3,9 +3,7 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application.command;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionDeliveryGuard;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionQualityGateService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RawCounts;
-
 import pl.seniordeveloper.pulsedigest.testing.ResearchResults;
-
 import pl.seniordeveloper.pulsedigest.testing.TestModels;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -73,7 +71,6 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SavedIte
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-
 import org.mockito.InOrder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -394,6 +391,22 @@ class GenerateMarketReportProcessorTest {
 
         verify(researchService).fetchAndFilter();
         verify(emailPort, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void feedbackReadFailureIsReportedWithoutDatabaseDetails() {
+        jobTracker.track(ReportJob.pending("feedback-failure"));
+        when(researchService.fetchAndFilter()).thenReturn(sampleResearch());
+        when(feedbackPort.netVotesBySource(30)).thenThrow(new IllegalStateException("private-details"));
+        when(emailPort.sendQuotaAlert(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
+        try (var logs = new FeedbackHealthLogCapture("feedback-failure")) {
+            processor().process("feedback-failure");
+            logs.assertSanitizedFailure();
+        }
+        ReportJob job = jobTracker.getJob("feedback-failure").orElseThrow();
+        assertThat(job.status()).isEqualTo(ReportJobStatus.ERROR);
+        assertThat(job.error()).isEqualTo("Feedback vote read failed");
+        verify(emailPort).sendQuotaAlert(eq(new QuotaAlert(List.of(), "Feedback vote read failed")), any());
     }
 
     private GenerateMarketReportProcessor processor() {
