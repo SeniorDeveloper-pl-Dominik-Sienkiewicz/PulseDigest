@@ -308,6 +308,9 @@ Aplikacja używa tej samej Supabase bazy lokalnie i w GitHub Actions — to gwar
 2. `./gradlew bootRun` — `spring-dotenv` automatycznie ładuje `.env` przy starcie.
 3. `.env` jest w `.gitignore` — nigdy nie commituj.
 
+Zamiast `.env` można trzymać klucze w Proton Pass: `./run.sh --pass` czyta odnośniki `pass://`
+z `.env.pass` (plik w repozytorium, bez wartości). Nigdy nie wpisuj do niego wartości.
+
 W GitHub Actions te same zmienne są wstrzykiwane jako `secrets` w workflow `digest.yml`.
 
 **Testy IT** używają **Testcontainers Postgres**, NIE produkcyjnej Supabase — izolowane,

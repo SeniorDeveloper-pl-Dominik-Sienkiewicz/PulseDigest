@@ -95,7 +95,8 @@ worse, you can tell which editions had which prompt.
 ## 4. Say where it goes
 
 `.env` — `DIGEST_TO_EMAIL`, `DIGEST_FROM_EMAIL` (a domain verified with Resend), `OPENAI_API_KEY`,
-and the three `SUPABASE_DB_*` values. Copy `.env.example` and fill it in.
+and the three `SUPABASE_DB_*` values. Copy `.env.example` and fill it in,
+or [keep them in Proton Pass](running-locally.md#credentials-from-proton-pass).
 
 In GitHub Actions the same names are repository secrets. `scripts/gh-secrets-check.sh` tells you
 which are missing, and flags one set as a secret where the workflow reads a variable.
