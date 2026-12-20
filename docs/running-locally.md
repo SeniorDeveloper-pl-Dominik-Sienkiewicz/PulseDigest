@@ -93,6 +93,14 @@ process it starts. The CLI needs a paid Proton plan.
    that can only view the vault `Dev`: a full login lets every program of your account read every vault.
 4. Run `./run.sh --pass`.
 
+A token session lasts two hours, and every start needs the network: without a session or a
+connection `pass-cli` fails before the application starts. To log in again without copying the
+token, keep it in the macOS Keychain, here under the name `proton-pass-dev-token`:
+
+```bash
+PROTON_PASS_PERSONAL_ACCESS_TOKEN="$(security find-generic-password -a "$USER" -s proton-pass-dev-token -w)" pass-cli login
+```
+
 `./run.sh` without the flag still prefers `.env`, and uses Proton Pass once that file is gone.
 `scripts/gh-secrets-sync.sh -f .env.pass` sets the GitHub Actions secrets from the same references;
 the workflows themselves never contact Proton Pass.
