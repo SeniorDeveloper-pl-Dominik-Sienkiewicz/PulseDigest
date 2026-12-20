@@ -102,3 +102,53 @@ stored edition's rubric without embedding or critique calls; it cannot re-run
 these shadow decisions. A separate authorized evaluation with labelled input and
 embeddings would be needed to compare semantic thresholds. Never use
 `--replay-prompt` as a free offline check; it can incur AI cost.
+
+## Edition insights
+
+Run this from the repository root with JDK 27. The source launcher reads a private worksheet
+from standard input and writes a report to standard output. It does not start Spring, load
+credentials, send mail, change enforcement or contact a model.
+
+```bash
+java src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionInsights.java < docs/examples/insights-synthetic.tsv
+```
+
+The [synthetic worksheet](examples/insights-synthetic.tsv) demonstrates the headerless TSV.
+Limit input to 1 MiB, 366 editions and 512 characters per line. Use lowercase aliases beginning
+with a letter and containing up to 48 ASCII letters, digits, underscores or hyphens. Keep private
+data, URLs, job identifiers, raw claims and reader identifiers out of the worksheet. Labels
+appear in output. Counts are unsigned decimal integers up to 99,999,999 without leading zeros.
+
+| Row | Fields after the row tag, in order |
+|---|---|
+| E | UTC date (YYYY-MM-DD), configuration alias, outcome (delivered, failed, skipped), total AI cost in USD cents, decisions expected, correct, wrong, uncertain. Use NA for missing amounts or counts. |
+| I | Section alias, topic alias, primary technology alias, final vote (up, down, none), profile weight (1–5). Supply one row per distinct topic per delivered edition. |
+| C | Proposition alias, independent origin alias, position (yes, no). Optional, at most one position per origin and proposition in an edition. |
+
+List all scheduled editions chronologically with distinct dates. Follow each delivered E row
+with at least one I row. Only delivered editions accept I or C rows. Use a stable alias for each
+correlation key, one final vote per item and a consistent profile weight per section. Include
+the model, source roster and review policy in the configuration version. Count all shadow
+decisions requiring review, including independently sampled misses classified as wrong.
+Do not count abstentions as correct. Count unresolved decisions as uncertain.
+
+The report uses the latest uninterrupted sequence of delivered editions sharing a configuration.
+It cannot verify that the operator included all editions or that two origins are independent.
+
+* Section ranking uses up votes divided by rated items. The simulation orders rated sections
+  by that fraction times profile weight, with alphabetical ties. Silence is unrated. Cost divides
+  total AI spend by up-voted items. Missing cost or no positive votes yields NA.
+* Added and removed topics compare the latest two editions. A dash means no changes. For each
+  latest topic the columns give total appearances, consecutive appearances and first UTC date
+  within the sequence. A gap resets the streak, following the TrendMemory convention.
+* Technology rows show the fraction of editions mentioning the technology in the last 7, 30 and
+  90 calendar days through the latest date inclusive, then the preceding equal window. Repeated
+  mentions count once per edition. Empty windows yield NA.
+* Group syndicated copies under one origin. Give only claims with identical subject, predicate,
+  scope and time the same proposition alias. Opposite positions in one edition flag a conflict
+  for manual verification. The tool does not decide which claim is true.
+* READY means eligible for manual review only. At least five comparable editions must each have
+  a positive number of expected decisions and every decision assessed as correct. Missing counts,
+  wrong or unresolved decisions yield HOLD. The number beside the verdict is the sequence length.
+  A conflict flag concerns editorial content and is independent of shadow decision assessments.
+  Synthetic data cannot establish production readiness.
