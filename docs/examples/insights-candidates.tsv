@@ -1,0 +1,6 @@
+patch	tech	search	src1	vendor	fix	yes	2	100
+syndicated	tech	search	src2	vendor	fix	yes	2	250
+confirmation	tech	search	src2	lab	fix	yes	2	110
+fresh	tools	compiler	src3	NA	release	yes	4	160
+repeat	tech	search	src2	wire	claim	yes	2	100
+opposing	tech	search	src2	other	claim	no	2	90

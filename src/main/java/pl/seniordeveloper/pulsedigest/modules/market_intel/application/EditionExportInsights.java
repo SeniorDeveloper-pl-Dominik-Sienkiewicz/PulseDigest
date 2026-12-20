@@ -27,28 +27,28 @@ final class EditionExportInsights {
     private EditionExportInsights() {
     }
 
-    private record Edition(String alias, LocalDate date, String config, String status, int cents,
+    record Edition(String alias, LocalDate date, String config, String status, int cents,
                            int expected, int correct, int wrong, int uncertain) {
         boolean delivered() {
             return status.equals("delivered");
         }
     }
 
-    private record Item(String edition, String alias, String section, String topic, String technology,
+    record Item(String edition, String alias, String section, String topic, String technology,
                         String source, String origin, String claim, String position, String novelty,
                         String assessment, int weight) {
     }
 
-    private record Vote(LocalDate date, String choice) {
+    record Vote(LocalDate date, String choice) {
     }
 
-    private record Data(List<Edition> editions, Map<String, List<Item>> items, Map<String, Vote> votes) {
+    record Data(List<Edition> editions, Map<String, List<Item>> items, Map<String, Vote> votes) {
         List<Item> items(Edition edition) {
             return items.getOrDefault(edition.alias(), List.of());
         }
     }
 
-    private record Count(int up, int total) {
+    record Count(int up, int total) {
         Count add(boolean positive) {
             return new Count(up + (positive ? 1 : 0), total + 1);
         }
@@ -60,14 +60,26 @@ final class EditionExportInsights {
 
     static void main(String[] args) {
         try {
-            require(args.length == 4 && args[0].equals("--worksheet") || args.length == 5);
+            if (args.length == 7) {
+                require(args[0].equals("--plan") || args[0].equals("--html"));
+                final Data data = importData(read(args[1]), read(args[2]), read(args[3]));
+                final String proposal = plan(data, read(args[4]), args[5], args[6]);
+                System.out.print(args[0].equals("--plan") ? proposal : html(data, proposal));
+                return;
+            }
+            require(args.length == 4 || args.length == 5);
             if (args.length == 4) {
-                System.out.print(worksheet(read(args[1]), read(args[2]), read(args[3])));
+                final boolean html = args[0].equals("--html");
+                require(html || args[0].equals("--worksheet"));
+                final String editions = read(args[1]);
+                final String items = read(args[2]);
+                final String votes = read(args[3]);
+                System.out.print(html ? html(editions, items, votes) : worksheet(editions, items, votes));
             } else {
                 System.out.print(report(read(args[0]), read(args[1]), read(args[2]), args[3], args[4]));
             }
         } catch (IllegalArgumentException ex) {
-            System.err.println("Invalid local exports or budget parameters.");
+            System.err.println("Invalid local exports or report parameters.");
             System.exit(2);
         } catch (IOException ex) {
             System.err.println("Export read failed: " + ex.getClass().getSimpleName());
@@ -83,23 +95,68 @@ final class EditionExportInsights {
         }
     }
 
+    static String plan(String editions, String items, String votes, String candidates, String cutoff, String price) {
+        return plan(importData(editions, items, votes), candidates, cutoff, price);
+    }
+
+    private static String plan(Data data, String candidates, String cutoff, String price) {
+        final LocalDate scheduled = date(cutoff);
+        require(scheduled.isAfter(data.editions().getLast().date()));
+        final Set<String> ids = data.items().values().stream().flatMap(List::stream).map(Item::alias).collect(Collectors.toSet());
+        final Map<String, Integer> weights = new HashMap<>();
+        final List<Item> pool = new ArrayList<>();
+        final Map<String, Integer> tokens = new HashMap<>();
+        for (String[] row : rows(candidates, 9)) {
+            final Item item = new Item(NA, alias(row[0]), alias(row[1]), alias(row[2]), NA, alias(row[3]),
+                    optionalAlias(row[4]), alias(row[5]), choice(row[6], "yes", "no"), NA, NA, number(row[7]));
+            require(ids.add(item.alias()) && item.weight() >= 1 && item.weight() <= 5);
+            final Integer weight = weights.putIfAbsent(item.section(), item.weight());
+            require(weight == null || weight == item.weight());
+            final int size = number(row[8]);
+            require(size > 0);
+            tokens.put(item.alias(), size);
+            pool.add(item);
+        }
+        claims(pool);
+        return EditorialReplay.plan(data, scheduled, pool, tokens, usd(price));
+    }
+
+    static String html(String editions, String items, String votes) {
+        return html(importData(editions, items, votes), "");
+    }
+
+    private static String html(Data data, String proposal) {
+        final var sources = new StringBuilder();
+        final var quality = new StringBuilder();
+        final var replay = new StringBuilder();
+        sources(sources, data);
+        comparisons(quality, data);
+        EditorialReplay.compare(replay, data);
+        return EditorialReportBuilder.render(data, quality.toString(), sources.toString(), replay.toString(), proposal);
+    }
+
     static String worksheet(String editions, String items, String votes) {
         return worksheet(importData(editions, items, votes));
     }
 
     static String report(String editions, String items, String votes, String budget, String remaining) {
         final Data data = importData(editions, items, votes);
-        require(budget.matches("(?:0|[1-9][0-9]{0,7})(?:\\.[0-9]{1,2})?"));
         final int scheduled = number(remaining);
         require(scheduled >= 0 && scheduled <= 31);
         final StringBuilder out = new StringBuilder();
         trends(out, data);
         sources(out, data);
         simulation(out, data);
+        EditorialReplay.compare(out, data);
         recurrence(out, data);
-        budget(out, data, new BigDecimal(budget).setScale(2), scheduled);
+        budget(out, data, usd(budget), scheduled);
         comparisons(out, data);
         return out.toString();
+    }
+
+    private static BigDecimal usd(String budget) {
+        require(budget.matches("(?:0|[1-9][0-9]{0,7})(?:\\.[0-9]{1,2})?"));
+        return new BigDecimal(budget).setScale(2);
     }
 
     private static Data importData(String editions, String items, String votes) {
@@ -272,7 +329,7 @@ final class EditionExportInsights {
         }
     }
 
-    private static Map<String, Map<String, String>> claims(List<Item> items) {
+    static Map<String, Map<String, String>> claims(List<Item> items) {
         final Map<String, Map<String, String>> propositions = new TreeMap<>();
         for (Item item : items) {
             if (!item.claim().equals(NA) && !item.origin().equals(NA)) {
@@ -284,7 +341,7 @@ final class EditionExportInsights {
         return propositions;
     }
 
-    private static boolean corroborated(Item item, Map<String, String> origins) {
+    static boolean corroborated(Item item, Map<String, String> origins) {
         return !item.origin().equals(NA) && origins.size() >= 2
                 && origins.values().stream().allMatch(item.position()::equals);
     }

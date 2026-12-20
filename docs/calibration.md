@@ -222,3 +222,68 @@ The additional report contains:
 These local calculations consume only the input exports, require no credentials and make no
 model, database or delivery calls. Assessment, independent origin, novelty and cost are provided
 by the operator, and automated analysis cannot establish their correctness.
+
+### Offline editorial simulation
+
+Use JDK 27 from the repository root with the three exports above and a fourth
+[synthetic candidate pool](examples/insights-candidates.tsv). The date is the proposed
+UTC publication date, strictly later than every scheduled export date. The last argument
+is a scenario price in USD per million input tokens (0–99999999.99, at most two decimal places).
+Run the text simulation and save a self-contained HTML report locally.
+
+```bash
+tool=src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionExportInsights.java
+set -- docs/examples/insights-editions.tsv docs/examples/insights-items.tsv docs/examples/insights-feedback.tsv
+java "$tool" --plan "$@" docs/examples/insights-candidates.tsv 2026-04-09 2.50
+mkdir -p build
+java "$tool" --html "$@" docs/examples/insights-candidates.tsv 2026-04-09 2.50 > build/editorial.html
+```
+
+With only the three exports, `--html` omits the proposal. The report compares the last
+two delivered issues, identifies added and absent topics, new propositions and changes
+of position, and includes the quality and source ratios defined above. Spend sums only
+known amounts and states how many scheduled issues supplied them. These retrospective
+tables include final votes and assessments. Keep the report private just like its inputs.
+The CLI reads local files and writes stdout. It never schedules a run or submits a prompt.
+
+Each headerless candidate row contains nine tab-separated fields in this order.
+
+| Field | Rule |
+|---|---|
+| Item | Alias unique across history and candidates |
+| Section, topic, source | Three aliases using the historical vocabulary |
+| Origin | Independent origin alias, or NA when unknown |
+| Proposition, position | Specific proposition alias and yes/no. Keep the same scope and time for a given proposition. One known origin cannot take both sides in the pool. |
+| Weight | Integer 1–5, consistent within each candidate section |
+| Input tokens | Estimated incremental tokens for this item, integer 1–99999999 |
+
+The same file, line, numeric and alias limits apply. An empty pool yields `selection NA`.
+For the synthetic example, `duplicate syndicated patch` means the copy was removed
+and patch retained. The next line is `tokens 810 560 saved 250 USD 0.000625`.
+Only identical topic, proposition, position and known origin qualify as duplicates.
+Keep the highest-ranked copy, breaking ties by item alias. Preserve independent evidence
+and unknown origins. Savings equal discarded tokens times the price divided by one million.
+This excludes fixed prompt overhead, output, caching and all later editorial cuts.
+
+The balanced ranking selects one item per topic, up to five. Each row shows the
+decision, alias, topic, reason, proposition, position, section, source and scores out of 100.
+`pick` marks the proposal and `reserve` the remaining eligible evidence.
+`review` holds repeats, reversed positions and conflicting new propositions for human review.
+
+| Component | Calculation before weighting |
+|---|---|
+| Novelty | 100 for an unseen topic, 40 for an unseen proposition on a previously covered topic. A previously covered proposition on that topic, an unknown proposition on a known topic or opposing current positions score 0 and are ineligible. |
+| Usefulness | One third profile weight normalized to 5 and two thirds historical section up-vote fraction. |
+| Source quality | Fraction of the source's earlier items with unanimous support among items with a known origin and at least two distinct known origins for the proposition in that issue. Disagreement lowers this proxy for corroboration. |
+
+An unavailable vote or source fraction defaults to 50%. The profiles pool prior
+issues across configurations, so stable alias semantics matter. A new proposition
+is a proxy for a material update. Editors must verify scope, importance and independence.
+
+Each `replay` line in the joined text and HTML reports gives the delivered edition alias,
+pool size and selected aliases for balanced (40/35/25) and usefulness-first (20/55/25)
+weights, in the component order above. Both use the same delivered items and their
+original profile weights. The replay cannot recover candidates omitted from those issues.
+It uses only earlier issues for source history and votes dated strictly before the simulated
+issue, including for the next proposal. Undated assessments and novelty labels never affect
+selection. NA means neither a new topic nor an eligible update was available for that profile.
