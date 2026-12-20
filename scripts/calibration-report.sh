@@ -84,40 +84,49 @@ END {
 if [[ $# == 2 ]]; then
   awk -F '\t' '
   NR == 1 {
-    if ($0 != "date\tsource\tattempted\tsucceeded\treturned\tselected") { print "Invalid source header" > "/dev/stderr"; bad=1; exit 65 }
+    header="date\tsource\tattempted\tsucceeded\treturned\tselected"
+    if ($0 == header) fields=6
+    else if ($0 == header "\treviewed\tconfirmed") fields=8
+    else { print "Invalid source header" > "/dev/stderr"; bad=1; exit 65 }
+    name[3]="reliability"; name[5]="effectiveness"; name[7]="credibility"
     next
   }
   function fail() { print "Invalid source row " NR > "/dev/stderr"; bad=1; exit 65 }
   function rate(n,d) { return d > 0 ? sprintf("%.1f%%", 100*n/d) : "NA" }
   {
-    if (NF != 6 || $1 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ || $2 !~ /^[A-Za-z0-9._-]+$/) fail()
+    if (NF != fields || $1 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ || $2 !~ /^[A-Za-z0-9._-]+$/) fail()
     if (seen[$1 SUBSEP $2]++) fail()
-    for (i=3;i<=6;i++) if ($i != "NA" && $i !~ /^[0-9]+$/) fail()
-    if (($3 != "NA" && $4 != "NA" && $4 > $3) || ($5 != "NA" && $6 != "NA" && $6 > $5)) fail()
+    for (i=3;i<=fields;i++) if ($i != "NA" && $i !~ /^[0-9]+$/) fail()
     source=$2; rows[source]++
-    if ($3 != "NA" && $4 != "NA") { attempted[source]+=$3; succeeded[source]+=$4; reliability_rows[source]++ }
-    if ($5 != "NA" && $6 != "NA") { returned[source]+=$5; selected[source]+=$6; effectiveness_rows[source]++ }
+    if (fields == 8 && $7 != "NA" && $5 != "NA" && $7 > $5) fail()
+    for (i=3;i<=fields;i+=2) {
+      if ($i == "NA" || $(i+1) == "NA") continue
+      if ($(i+1) > $i) fail()
+      denominator[i,source]+=$i
+      numerator[i,source]+=$(i+1)
+      observations[i,source]++
+    }
   }
   END {
     if (bad) exit 65
     if (!NR) { print "Empty source input" > "/dev/stderr"; exit 65 }
-    for (metric=1;metric<=2;metric++) {
+    for (metric=3;metric<=fields;metric+=2) {
       for (source in emitted) delete emitted[source]
       print "\nranking\tsource\trate\tnumerator/denominator\tobserved_rows/total"
       for (unused in rows) {
         best=""; best_rate=-2
         for (source in rows) {
           if (emitted[source]) continue
-          n=metric==1 ? succeeded[source] : selected[source]
-          d=metric==1 ? attempted[source] : returned[source]
+          n=numerator[metric,source]
+          d=denominator[metric,source]
           value=d>0 ? n/d : -1
           if (value>best_rate || (value==best_rate && source<best)) { best=source; best_rate=value }
         }
         emitted[best]=1
-        n=metric==1 ? succeeded[best] : selected[best]
-        d=metric==1 ? attempted[best] : returned[best]
-        observed=metric==1 ? reliability_rows[best] : effectiveness_rows[best]
-        printf "%s\t%s\t%s\t%s\t%d/%d\n",(metric==1 ? "reliability" : "effectiveness"),best,rate(n,d), \
+        n=numerator[metric,best]
+        d=denominator[metric,best]
+        observed=observations[metric,best]
+        printf "%s\t%s\t%s\t%s\t%d/%d\n",name[metric],best,rate(n,d), \
           (observed ? (n+0) "/" (d+0) : "NA"),observed,rows[best]
       }
     }

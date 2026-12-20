@@ -70,8 +70,13 @@ candidates returned and attributed to the same source in the edition. Use the sa
 attribution rule throughout the worksheet and use `NA` when evidence is unavailable.
 Rankings report technical reliability (`succeeded / attempted`) and selection yield
 (`selected / returned`) separately, with denominators and observed row coverage.
-The rankings support source review; establishing editorial credibility requires
-independent factual verification. Compare rankings within a stable observation window. It deliberately omits raw text,
+The last two columns are optional as a pair. With them the credibility ranking
+reports `confirmed / reviewed`. Independently verify a sample of returned candidates
+against primary sources. Count each conclusive verdict once in `reviewed` and only
+substantiated items in `confirmed`. Exclude unresolved claims from both. Use the same
+sampling policy across sources, report missing judgments as `NA` and inspect the
+denominators before interpreting differences. Availability and selection alone provide
+no evidence of factual accuracy. Compare within a stable window. The report omits raw text,
 URLs, job IDs and secrets. Keep those data and the private worksheet out of Git.
 
 ## Review gate
