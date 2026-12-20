@@ -9,6 +9,14 @@ The function is not deployed or scheduled by this repository's CI. The two watch
 Supabase database and Resend provider; an outage of those providers is a remaining shared failure
 mode. Supabase scheduler/Edge logs are needed to distinguish a failed check from a missing check.
 
+## Offline outage rehearsal
+
+The two `outage` cases in `index_test.ts` simulate a database read failure during a mail
+outage, a retry, UTC day rollover, database recovery and concurrent failed reads. Failures
+retain their reason and separate request IDs. Attempts on one UTC date share the provider key.
+Both calls still reach the simulated sender. Actual deduplication depends on the provider.
+These tests need no secrets or outbound access and cannot detect a stopped scheduler.
+
 ## Behavior
 
 Supabase Cron runs daily at 10:00 UTC and uses `pg_net` to POST to the protected `pulsedigest-watchdog`

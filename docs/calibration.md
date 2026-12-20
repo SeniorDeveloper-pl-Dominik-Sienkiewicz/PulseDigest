@@ -43,15 +43,40 @@ tuning.
 Run the aggregate report on the committed synthetic fixture to see the format:
 
 ```bash
-scripts/calibration-report.sh docs/examples/calibration-synthetic.tsv
+scripts/calibration-report.sh --compare docs/examples/calibration-synthetic.tsv \
+  docs/examples/calibration-sources-synthetic.tsv
 ```
 
 For actual observations use a private, untracked TSV with the same header; the
 `config` column is a nonsensitive version label, `outcome` is `delivered`,
 `failed` or `skipped`, and all other fields after the outcome are counts.
-Use `NA` for missing evidence rather than a zero. The report lists each edition
-in input order, retains the configuration label and outcome, and computes
-precision from confidently labelled proposals. It deliberately omits raw text,
+Use `NA` for missing evidence rather than a zero. With a single TSV argument, the existing edition-only table is emitted. With `--compare`, the report lists each edition
+in chronological input order, retains the configuration label and outcome, and computes
+precision from confidently labelled proposals. It then compares adjacent delivered editions
+with matching configuration labels (include the model and source roster in that label).
+Differences in quality retention and active source rates are percentage points; the
+section difference is a count. Incomparable pairs and unavailable rates display `NA`.
+The shadow-policy summary pools observed correct and wrong proposals per configuration and exposes
+coverage of labelled and uncertain observations separately. Optional columns `merge_rejected`,
+`merge_missed`, `cut_rejected`, and `cut_missed` record rejected groups or verdicts and missed
+decisions in independent samples, with their own observed-edition counts. The original 14-column
+header also remains supported; these optional metrics then display `NA`. A zero denominator
+produces `NA`.
+
+An optional source TSV with the synthetic fixture's header records one row per UTC
+date and logical source. `attempted` and `succeeded` count fetch attempts and successful
+fetches (including a successful empty response). `returned` and `selected` count
+candidates returned and attributed to the same source in the edition. Use the same
+attribution rule throughout the worksheet and use `NA` when evidence is unavailable.
+Rankings report technical reliability (`succeeded / attempted`) and selection yield
+(`selected / returned`) separately, with denominators and observed row coverage.
+The last two columns are optional as a pair. With them the credibility ranking
+reports `confirmed / reviewed`. Independently verify a sample of returned candidates
+against primary sources. Count each conclusive verdict once in `reviewed` and only
+substantiated items in `confirmed`. Exclude unresolved claims from both. Use the same
+sampling policy across sources, report missing judgments as `NA` and inspect the
+denominators before interpreting differences. Availability and selection alone provide
+no evidence of factual accuracy. Compare within a stable window. The report omits raw text,
 URLs, job IDs and secrets. Keep those data and the private worksheet out of Git.
 
 ## Review gate
