@@ -100,8 +100,10 @@ final class EditionInsights {
         require(!editions.isEmpty() && editions.getLast().delivered());
         Edition current = editions.getLast();
         switch (fields[0]) {
-            case "I" -> {
-                require(fields.length == 6 && current.topics().add(label(fields[2])));
+            case "I", "X" -> {
+                require(fields.length == 6);
+                boolean newTopic = current.topics().add(label(fields[2]));
+                require(newTopic || fields[0].equals("X"));
                 current.technologies().add(label(fields[3]));
                 String section = label(fields[1]);
                 int weight = count(fields[5]);
