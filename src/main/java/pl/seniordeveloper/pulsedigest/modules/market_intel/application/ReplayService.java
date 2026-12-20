@@ -3,6 +3,8 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.shared.result.Result;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Signal;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
@@ -81,19 +83,19 @@ public class ReplayService {
      * the rubric replay it is also not deterministic: two runs of the same prompt over the same input
      * can differ, so a difference here is evidence to read rather than an assertion to trust.
      *
-     * <p>Empty when the edition has no stored input — editions written before {@code edition_inputs}
+     * <p>Fails when the edition has no stored input — editions written before {@code edition_inputs}
      * existed cannot be replayed, and saying so beats replaying something else.
      */
-    public Optional<PromptReplayReport> replayPrompt(String jobId) {
+    public Result<PromptReplayReport, MarketIntelError> replayPrompt(String jobId) {
         Optional<ResearchResult> stored = editionInputPort.load(jobId);
         if (stored.isEmpty()) {
             log.warn("replay-prompt no stored input for edition {} — nothing to re-run", jobId);
-            return Optional.empty();
+            return Result.failure(new MarketIntelError.PromptReplayInputMissing(jobId));
         }
         Optional<PastEdition> shipped = reportHistoryPort.edition(jobId);
         if (shipped.isEmpty()) {
             log.warn("replay-prompt edition {} is not in the archive", jobId);
-            return Optional.empty();
+            return Result.failure(new MarketIntelError.PromptReplayEditionMissing(jobId));
         }
 
         ResearchResult input = stored.get();
@@ -101,7 +103,7 @@ public class ReplayService {
         log.info("replay-prompt about to spend: {} — edition {}", estimate.describe(), jobId);
 
         ReportData replayed = synthesisPort.synthesize(input);
-        return Optional.of(diff(jobId, estimate, shipped.get(), replayed));
+        return Result.success(diff(jobId, estimate, shipped.get(), replayed));
     }
 
     private PromptReplayReport diff(String jobId, PromptCostEstimate estimate,
@@ -139,9 +141,10 @@ public class ReplayService {
         report.disappeared().forEach(line -> log.info("replay-prompt - {}", line));
     }
 
-    /** Replays the edition, or empty when the archive has no such job id. */
-    public Optional<ReplayReport> replay(String jobId) {
-        return reportHistoryPort.edition(jobId).map(edition -> report(jobId, edition));
+    /** Replays the edition, or reports the absent job id as failure. */
+    public Result<ReplayReport, MarketIntelError> replay(String jobId) {
+        return Result.fromOptional(reportHistoryPort.edition(jobId).map(edition -> report(jobId, edition)),
+                new MarketIntelError.ReplayEditionMissing(jobId));
     }
 
     private ReplayReport report(String jobId, PastEdition edition) {

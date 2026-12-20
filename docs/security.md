@@ -111,8 +111,9 @@ writes.
 Being in the repository is not the same as being what runs: only a deploy makes those the same thing,
 and `receiver/README.md` says so in its first paragraph. What the build can check, it now checks —
 `FeedbackReceiverContractTest` holds the Java signer and the receiver's own test to one HMAC vector
-and pins the canonical message's five fields, so the two halves of the signature agreement cannot
-drift apart silently.
+and pins the canonical message's five fields. The separate Deno CI job executes the actual handler
+with fake inserts and proves that logs exclude link values and database failure details. The Java
+and receiver tests together protect the signature agreement.
 
 - Links carry an **HMAC-SHA256** over `url|vote|source|category|edition` when
   `FEEDBACK_SIGNING_SECRET` is set. Be precise about what that buys: it does **not** stop a mail
@@ -124,7 +125,10 @@ drift apart silently.
 - The receiver is trusted to **uppercase the vote** and to write nothing else. That obligation lives
   outside this repository, which is why `FeedbackVoteContractIT` pins all three sides of it against a
   real Postgres rather than assuming.
-- Unsigned links still work, deliberately: signing can be rolled out before the receiver verifies it.
+- Unsigned links still work when signing is disabled: signing can be rolled out before the receiver verifies it.
+- The independent watchdog uses a dedicated token, checks it before any read or send, and pins the
+  scheduled HTTPS Supabase origin. Its `pg_net` queue can transiently contain the scheduling token;
+  restrict access to trusted database roles. See [watchdog setup](../watchdog/README.md).
 
 ## Delivery and spend
 
@@ -161,5 +165,5 @@ changes, so each dependency version the SBOM records identifies one set of bytes
 - **Secret rotation and infrastructure hardening.** Deployment concerns, not design ones.
 - **Protecting against the reader.** The feedback loop trusts whoever has the link; the blast radius
   is a slightly worse ranking.
-- **The receiver's own hardening.** It is not in this repository. What this repository owns is the
-  contract it must satisfy, and that is tested.
+- **Live receiver and watchdog infrastructure hardening.** The source and handler tests are here;
+  deployment, live availability and infrastructure permissions remain operational responsibilities.

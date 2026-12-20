@@ -438,16 +438,15 @@ It runs **daily** rather than Mon/Thu on purpose: a Monday-only check would need
 to work in order to report that Monday's schedule did not. Asking every day means a missed Monday is
 still caught on Tuesday.
 
-**What it does not cover**, stated plainly because a watchdog believed to be stronger than it is is
-worse than none: it is a scheduled workflow in the same repository as the thing it watches. GitHub
-disables `schedule` triggers after 60 days without repository activity, and that single event
-silences the digest *and* this watchdog together. Closing that gap needs a host outside this
-repository — the deployed feedback receiver is the cheapest one, and since 2026-10-19 its source is
-in [`receiver/`](../receiver/README.md), so the work is now "add a scheduled check to a function that
-exists" rather than "find somewhere to put one". Every other cause is covered, and those are most of them.
+The GitHub watchdog shares the digest's repository and scheduling infrastructure: disabling the
+schedule can silence both. The repository also contains an independent [Supabase watchdog](../watchdog/README.md)
+with a daily 10:00 UTC Cron schedule and the same 108h threshold. Its source, owner-run setup and
+local tests are present. It must be deployed and scheduled by the owner before it provides coverage;
+CI does not deploy it. A Supabase or Resend outage can still affect the independent watchdog.
 
-It needs no new secrets: `SUPABASE_DB_*`, `RESEND_API_KEY`, `DIGEST_FROM_EMAIL` and
-`DIGEST_TO_EMAIL` are the ones the digest job already uses.
+The GitHub watchdog uses the existing `SUPABASE_DB_*`, `RESEND_API_KEY`, `DIGEST_FROM_EMAIL` and
+`DIGEST_TO_EMAIL` secrets. The independent watchdog has its own token and Supabase deployment
+configuration as described in its guide.
 
 ### Secrets and variables
 

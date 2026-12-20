@@ -3,18 +3,14 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application.error;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportJobStatus;
 import pl.seniordeveloper.pulsedigest.shared.error.DomainError;
 
-/**
- * The module's failure vocabulary.
- *
- * <p>Both variants describe the one thing that can go wrong in a single-shot batch: the run
- * finished, and it did not deliver. They replace {@code JobNotFound} and {@code ReportNotAvailable},
- * which existed only for two query services that nothing ever called and were removed on
- * 2026-10-18 — leaving this interface briefly empty, which Java rejects outright for a sealed type.
- * That was the useful signal: the module's only use case was returning a {@code Result} whose
- * failure side could not be constructed, so the type documented a possibility that did not exist.
- */
+import java.time.LocalDate;
+
+/** Expected failures at the edition and auxiliary CLI use-case boundaries. */
 public sealed interface MarketIntelError extends DomainError
-        permits MarketIntelError.PipelineFailed, MarketIntelError.JobVanished {
+        permits MarketIntelError.PipelineFailed, MarketIntelError.JobVanished,
+        MarketIntelError.ReplayEditionMissing, MarketIntelError.PromptReplayInputMissing,
+        MarketIntelError.PromptReplayEditionMissing, MarketIntelError.DryRunFailed,
+        MarketIntelError.ArchiveEmpty, MarketIntelError.RetrospectiveEmpty {
 
     default String code() {
         return "MARKET_INTEL_ERROR";
@@ -41,6 +37,47 @@ public sealed interface MarketIntelError extends DomainError
 
         public String message() {
             return "Digest run " + jobId + " left no job in the tracker";
+        }
+    }
+
+    record ReplayEditionMissing(String jobId) implements MarketIntelError {
+        public String message() {
+            return "No edition with job id " + jobId + " in the archive";
+        }
+    }
+
+    record PromptReplayInputMissing(String jobId) implements MarketIntelError {
+        public String message() {
+            return promptReplayUnavailable(jobId);
+        }
+    }
+
+    record PromptReplayEditionMissing(String jobId) implements MarketIntelError {
+        public String message() {
+            return promptReplayUnavailable(jobId);
+        }
+    }
+
+    private static String promptReplayUnavailable(String jobId) {
+        return "Edition " + jobId + " cannot be prompt-replayed: no stored input, or not in the archive."
+                + " Editions written before edition_inputs existed have nothing to re-run.";
+    }
+
+    record DryRunFailed() implements MarketIntelError {
+        public String message() {
+            return "Dry run failed to render the sample edition";
+        }
+    }
+
+    record ArchiveEmpty(int lookbackDays) implements MarketIntelError {
+        public String message() {
+            return "Nothing to publish — refusing to overwrite the archive with an empty site";
+        }
+    }
+
+    record RetrospectiveEmpty(LocalDate from, LocalDate to) implements MarketIntelError {
+        public String message() {
+            return "No stored editions in the retrospective window — nothing to send";
         }
     }
 }

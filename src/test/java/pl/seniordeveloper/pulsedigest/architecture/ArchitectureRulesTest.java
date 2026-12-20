@@ -1,12 +1,20 @@
 package pl.seniordeveloper.pulsedigest.architecture;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
+import pl.seniordeveloper.pulsedigest.DigestRunner;
 import pl.seniordeveloper.pulsedigest.shared.result.Result;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static org.assertj.core.api.Assertions.assertThat;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 final class ArchitectureRulesTest {
@@ -41,6 +49,44 @@ final class ArchitectureRulesTest {
         USE_CASE_HANDLERS_RETURN_RESULT.check(importedClasses());
     }
 
+    @Test
+    void domainUsesJacksonAnnotationsButNotRuntimeApis() {
+        DOMAIN_USES_JACKSON_ANNOTATIONS_ONLY.check(new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("pl.seniordeveloper.pulsedigest"));
+    }
+
+    @Test
+    void digestRunnerUseCasesReturnResult() {
+        var calls = importedClasses().get(DigestRunner.class).getMethodCallsFromSelf().stream()
+                .filter(ArchitectureRulesTest::isApplicationUseCase)
+                .toList();
+        assertThat(calls).anyMatch(call -> call.getTarget().getRawReturnType().isEquivalentTo(Result.class));
+        Set<String> legacy = calls.stream()
+                .filter(call -> !call.getTarget().getRawReturnType().isEquivalentTo(Result.class))
+                .map(ArchitectureRulesTest::signature)
+                .collect(Collectors.toSet());
+        assertThat(legacy).as("every CLI use case must return Result").isEmpty();
+    }
+
+    private static boolean isApplicationUseCase(JavaMethodCall call) {
+        String packageName = call.getTargetOwner().getPackageName();
+        return (packageName.endsWith(".application") || packageName.contains(".application."))
+                && !packageName.contains(".application.policy") && !packageName.contains(".application.error")
+                && !REPLAY_DIAGNOSTICS.contains(signature(call));
+    }
+
+    private static String signature(JavaMethodCall call) {
+        return call.getTarget().getFullName() + ":" + call.getTarget().getRawReturnType().getName();
+    }
+
+    private static final String APPLICATION = "pl.seniordeveloper.pulsedigest.modules.market_intel.application.";
+
+    // These are post-use-case diagnostics, not entry points. Keep the two exact void signatures.
+    private static final Set<String> REPLAY_DIAGNOSTICS = Set.of(
+            APPLICATION + "ReplayService.logReplay(" + APPLICATION + "ReplayService$ReplayReport):void",
+            APPLICATION + "ReplayService.logPromptReplay(" + APPLICATION + "ReplayService$PromptReplayReport):void");
+
     private JavaClasses importedClasses() {
         return new ClassFileImporter().importPackages("pl.seniordeveloper.pulsedigest");
     }
@@ -51,6 +97,16 @@ final class ArchitectureRulesTest {
                     "org.springframework..",
                     "jakarta.annotation..")
             .because("domain model and ports must stay framework-free");
+
+    private static final ArchRule DOMAIN_USES_JACKSON_ANNOTATIONS_ONLY = noClasses()
+            .that().resideInAPackage("..modules..domain..")
+            .should().dependOnClassesThat(describe("Jackson runtime types, excluding schema annotations", type -> {
+                String packageName = type.getPackageName();
+                return (packageName.startsWith("com.fasterxml.jackson.")
+                        && !packageName.equals("com.fasterxml.jackson.annotation"))
+                        || packageName.startsWith("tools.jackson.");
+            }))
+            .because("ADR-0003 makes domain records the JSONB schema while serialization belongs in adapters");
 
     private static final ArchRule DOMAIN_DOES_NOT_DEPEND_ON_OUTER_LAYERS = noClasses()
             .that().resideInAPackage("..modules..domain..")

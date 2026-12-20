@@ -11,8 +11,11 @@
 Every business capability lives in `modules/{context}/`, split into three layers with the dependency
 arrow pointing inward only: `infrastructure → application → domain`.
 
-- `domain/` — pure Java. Value objects are `record`s. **No Spring annotations.** Output ports are
-  interfaces under `domain/port/out/`.
+- `domain/` — framework-independent behavior. Value objects are `record`s, and output ports are
+  interfaces under `domain/port/out/`. Spring and Jakarta annotations are prohibited. The one
+  serialization exception is Jackson schema metadata in `com.fasterxml.jackson.annotation`, as
+  required by [ADR-0003](0003-jsonb-payload-with-domain-records.md); Jackson runtime APIs belong in
+  the adapters.
 - `application/` — use cases, Spring `@Service` beans, one sealed `{Module}Error` per module.
 - `infrastructure/` — the adapters that implement the ports, plus module `@Configuration`.
 
@@ -33,5 +36,6 @@ translated into narrow policy value objects (`FeedbackNudgePolicy`, `ReportHisto
 ## Enforcement
 
 `ArchitectureRulesTest` (ArchUnit) fails the build on a violated layer direction, on a Spring
-annotation inside `domain/`, and on an application class importing infrastructure configuration.
-The rule is not a convention anyone has to remember.
+or Jakarta annotation inside `domain/`, Jackson runtime dependencies in production domain classes,
+and an application class importing infrastructure configuration. Tests of the persisted schema may
+use Jackson runtime APIs; the production gate excludes test classes.

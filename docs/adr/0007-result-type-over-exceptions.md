@@ -14,12 +14,10 @@ Application-layer use cases return `Result<T, E extends DomainError>` — a seal
 interface whose cases are flat `record`s; no inheritance chains.
 
 ```java
-return switch (generateService.handle(command)) {
-    case Result.Success(var jobId) -> deliveredExitCode(jobId);
-    case Result.Failure(MarketIntelError.PipelineFailed e) -> failedExitCode(e.status(), e.detail());
-    case Result.Failure(var error) -> failedExitCode(error);
-};
+return generateService.handle(command).fold(this::deliveredExitCode, this::modeFailure);
 ```
+
+The shared failure handler matches the sealed `MarketIntelError` variants exhaustively.
 
 ## Consequences
 
@@ -73,3 +71,26 @@ anything — the lesson above, applied to the gate itself.
 
 What it checks is the signature. Whether the failure side of that `Result` is reachable is still the
 question the previous section raised, and no rule answers it.
+
+## Wider dispatch boundary (2026-12-20)
+
+All seven `DigestRunner` CLI operations return `Result<T, MarketIntelError>`. The
+`digestRunnerUseCasesReturnResult` gate inspects actual application method calls made by the runner.
+The two exact void diagnostics `ReplayService.logReplay` and `logPromptReplay`, policies and error
+values are outside the entry-point boundary. The original command/query handler gate remains.
+
+| Method | Success value | Expected failure |
+|---|---|---|
+| `ReplayService.replay(String)` | `ReplayReport` | `ReplayEditionMissing` |
+| `ReplayService.replayPrompt(String)` | `PromptReplayReport` | `PromptReplayInputMissing` or `PromptReplayEditionMissing` |
+| `DryRunService.render()` | `Void` | `DryRunFailed` |
+| `ArchivePublishService.publish(int)` | published count | `ArchiveEmpty` |
+| `RetrospectiveService.assemble(LocalDate)` | `Retrospective` | `RetrospectiveEmpty` |
+| `SourceDiscoveryService.discover(int)` | proposals, including an empty list | no expected domain failure |
+
+Discovery with no evidence remains a successful operation. The other expected failures exit 1.
+The runner handles the sealed errors exhaustively and preserves existing diagnostics; an empty
+archive is never written, and an empty retrospective never sent. Unexpected infrastructure
+exceptions preserve their existing propagation. Internal collaborators may return ordinary domain
+values, `Optional` or collections. The ArchUnit gate guards signatures, and behavioral unit tests
+verify the expected outcomes and side-effect boundaries.

@@ -10,14 +10,11 @@ import org.springframework.stereotype.Component;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.RetrospectiveService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.SourceDiscoveryService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RetrospectivePolicy;
-import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.SourceProposal;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DeliveryKey;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.EmailDeliveryReceipt;
-import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Retrospective;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EmailDeliveryPort;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.time.ZoneOffset;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.ArchivePublishService;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.DryRunService;
@@ -103,13 +100,10 @@ public class DigestRunner implements ApplicationRunner {
      * read, and publishing an empty site over a good one would be the worst available outcome.
      */
     int publishArchive() {
-        int published = archivePublishService.publish(retrospectivePolicy.lookbackDays());
-        if (published == 0) {
-            log.error("Nothing to publish — refusing to overwrite the archive with an empty site");
-            return 1;
-        }
-        log.info("=== Archive rebuilt: {} edition(s) ===", published);
-        return 0;
+        return archivePublishService.publish(retrospectivePolicy.lookbackDays()).fold(published -> {
+            log.info("=== Archive rebuilt: {} edition(s) ===", published);
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -123,11 +117,10 @@ public class DigestRunner implements ApplicationRunner {
      */
     int dryRun() {
         log.info("=== PulseDigest dry run — rendering the committed sample edition ===");
-        if (!dryRunService.render()) {
-            return 1;
-        }
-        log.info("=== Dry run complete: nothing was fetched, nothing was sent ===");
-        return 0;
+        return dryRunService.render().fold(ignored -> {
+            log.info("=== Dry run complete: nothing was fetched, nothing was sent ===");
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -137,10 +130,10 @@ public class DigestRunner implements ApplicationRunner {
      * "the record does not argue for a missing source" is a successful answer to the question.
      */
     int discoverSources() {
-        List<SourceProposal> proposals = sourceDiscoveryService.discover(retrospectivePolicy.lookbackDays());
-        log.info("=== Source discovery complete: {} proposal(s) — nothing was changed ===",
-                proposals.size());
-        return 0;
+        return sourceDiscoveryService.discover(retrospectivePolicy.lookbackDays()).fold(proposals -> {
+            log.info("=== Source discovery complete: {} proposal(s) — nothing was changed ===", proposals.size());
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -154,16 +147,13 @@ public class DigestRunner implements ApplicationRunner {
      * it is a database that could not be read, and the two must not look the same from CI.
      */
     int retrospective() {
-        Retrospective retrospective = retrospectiveService.assemble(LocalDate.now(ZoneOffset.UTC));
-        if (retrospective.isEmpty()) {
-            log.error("No stored editions in the retrospective window — nothing to send");
-            return 1;
-        }
-        EmailDeliveryReceipt receipt = emailPort.sendRetrospective(retrospective,
-                DeliveryKey.retrospective(retrospective.from(), retrospective.to()));
-        log.info("=== Retrospective sent via {}: {} edition(s), {} graded 🔴 call(s) ===",
-                receipt.provider(), retrospective.editions(), retrospective.scoreboard().graded());
-        return 0;
+        return retrospectiveService.assemble(LocalDate.now(ZoneOffset.UTC)).fold(retrospective -> {
+            EmailDeliveryReceipt receipt = emailPort.sendRetrospective(retrospective,
+                    DeliveryKey.retrospective(retrospective.from(), retrospective.to()));
+            log.info("=== Retrospective sent via {}: {} edition(s), {} graded 🔴 call(s) ===",
+                    receipt.provider(), retrospective.editions(), retrospective.scoreboard().graded());
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -177,15 +167,10 @@ public class DigestRunner implements ApplicationRunner {
             return 1;
         }
         String jobId = jobIds.getFirst();
-        return replayService.replay(jobId)
-                .map(report -> {
-                    replayService.logReplay(report);
-                    return 0;
-                })
-                .orElseGet(() -> {
-                    log.error("No edition with job id {} in the archive", jobId);
-                    return 1;
-                });
+        return replayService.replay(jobId).fold(report -> {
+            replayService.logReplay(report);
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -202,16 +187,10 @@ public class DigestRunner implements ApplicationRunner {
             return 1;
         }
         String jobId = jobIds.getFirst();
-        return replayService.replayPrompt(jobId)
-                .map(report -> {
-                    replayService.logPromptReplay(report);
-                    return 0;
-                })
-                .orElseGet(() -> {
-                    log.error("Edition {} cannot be prompt-replayed: no stored input, or not in the archive."
-                            + " Editions written before edition_inputs existed have nothing to re-run.", jobId);
-                    return 1;
-                });
+        return replayService.replayPrompt(jobId).fold(report -> {
+            replayService.logPromptReplay(report);
+            return 0;
+        }, this::modeFailure);
     }
 
     /**
@@ -223,17 +202,29 @@ public class DigestRunner implements ApplicationRunner {
         // Before the exit, not from a shutdown hook: everything F11, N35 and N40 report is read off
         // this snapshot, and a hook racing the logging system's own hook is not a place to keep it.
         metricsLogger.dump();
-        return switch (outcome) {
-            case Result.Success(var deliveredJobId) -> {
-                log.info("=== Digest complete — email sent (jobId={}) ===", deliveredJobId);
-                runSummaryPort.writeOutcome("delivered", "Edition sent. Job " + deliveredJobId + ".");
-                yield 0;
-            }
-            case Result.Failure(var error) -> {
-                log.error("=== Digest failed: {} ===", error.message());
-                runSummaryPort.writeOutcome("failed", error.message());
-                yield 1;
-            }
-        };
+        return outcome.fold(deliveredJobId -> {
+            log.info("=== Digest complete — email sent (jobId={}) ===", deliveredJobId);
+            runSummaryPort.writeOutcome("delivered", "Edition sent. Job " + deliveredJobId + ".");
+            return 0;
+        }, this::modeFailure);
+    }
+
+    private int modeFailure(MarketIntelError error) {
+        switch (error) {
+            case MarketIntelError.PipelineFailed failed -> reportEditionFailure(failed.message());
+            case MarketIntelError.JobVanished vanished -> reportEditionFailure(vanished.message());
+            case MarketIntelError.ReplayEditionMissing absent -> log.error(absent.message());
+            case MarketIntelError.PromptReplayInputMissing absent -> log.error(absent.message());
+            case MarketIntelError.PromptReplayEditionMissing absent -> log.error(absent.message());
+            case MarketIntelError.ArchiveEmpty empty -> log.error(empty.message());
+            case MarketIntelError.RetrospectiveEmpty empty -> log.error(empty.message());
+            case MarketIntelError.DryRunFailed ignored -> { /* Already logged at the render boundary. */ }
+        }
+        return 1;
+    }
+
+    private void reportEditionFailure(String message) {
+        log.error("=== Digest failed: {} ===", message);
+        runSummaryPort.writeOutcome("failed", message);
     }
 }

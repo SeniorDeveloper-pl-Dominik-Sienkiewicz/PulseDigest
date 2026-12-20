@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.shared.result.Result;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ReportData;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ResearchResult;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.EditionArchivePort;
@@ -33,12 +35,12 @@ public class DryRunService {
     private final ObjectMapper objectMapper;
     private final EditionArchivePort editionArchivePort;
 
-    /** @return true when the sample rendered and was written; false when it could not be read */
-    public boolean render() {
+    /** @return success when the sample rendered; failure when reading or rendering failed */
+    public Result<Void, MarketIntelError> render() {
         try (InputStream sample = DryRunService.class.getResourceAsStream(SAMPLE)) {
             if (sample == null) {
                 log.error("Sample edition {} is not on the classpath", SAMPLE);
-                return false;
+                return Result.failure(new MarketIntelError.DryRunFailed());
             }
             JsonNode root = objectMapper.readTree(sample);
             ReportData report = SampleEditionLoader.report(objectMapper, root);
@@ -47,10 +49,10 @@ public class DryRunService {
             log.info("Dry run: {} items, {} signals, no network, no credentials",
                     report.items().size(), report.signals().size());
             editionArchivePort.archive(report, research);
-            return true;
+            return Result.success(null);
         } catch (Exception e) {
             log.error("Dry run failed to render the sample edition: {}", e.getMessage());
-            return false;
+            return Result.failure(new MarketIntelError.DryRunFailed());
         }
     }
 }

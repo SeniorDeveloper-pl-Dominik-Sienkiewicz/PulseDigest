@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class DigestRunnerTest {
@@ -34,16 +35,20 @@ class DigestRunnerTest {
     private final MetricsLogger metricsLogger = mock(MetricsLogger.class);
     private final RetrospectiveService retrospectiveService = mock(RetrospectiveService.class);
     private final EmailDeliveryPort emailPort = mock(EmailDeliveryPort.class);
+    private final ReplayService replayService = mock(ReplayService.class);
+    private final SourceDiscoveryService discoveryService = mock(SourceDiscoveryService.class);
+    private final DryRunService dryRunService = mock(DryRunService.class);
+    private final ArchivePublishService archiveService = mock(ArchivePublishService.class);
     private final DigestRunner runner = new DigestRunner(mock(GenerateMarketReportService.class),
             mock(RunSummaryPort.class),
-            mock(ReplayService.class),
+            replayService,
             metricsLogger,
             retrospectiveService,
             emailPort,
-            mock(SourceDiscoveryService.class),
+            discoveryService,
             new RetrospectivePolicy(90, 30),
-            mock(DryRunService.class),
-            mock(ArchivePublishService.class));
+            dryRunService,
+            archiveService);
 
     /**
      * N43. The snapshot every cost and summary figure is read from must be written while logging is
@@ -94,12 +99,68 @@ class DigestRunnerTest {
         LocalDate to = LocalDate.parse("2026-12-03");
         Retrospective retrospective = new Retrospective(from, to, 26,
                 new PredictionScoreboard(List.of(), 90, 30), List.of(), List.of(), List.of());
-        when(retrospectiveService.assemble(any())).thenReturn(retrospective);
+        when(retrospectiveService.assemble(any())).thenReturn(Result.success(retrospective));
         when(emailPort.sendRetrospective(any(), any())).thenReturn(new EmailDeliveryReceipt("resend", "{}"));
 
         assertThat(runner.retrospective()).isZero();
 
         verify(emailPort).sendRetrospective(eq(retrospective), eq(DeliveryKey.retrospective(from, to)));
+    }
+
+    @Test
+    void emptyRetrospectiveExitsOneWithoutSendingEmail() {
+        when(retrospectiveService.assemble(any())).thenReturn(Result.failure(
+                new MarketIntelError.RetrospectiveEmpty(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 12, 1))));
+
+        assertThat(runner.retrospective()).isOne();
+        verifyNoInteractions(emailPort);
+    }
+
+    @Test
+    void emptyDiscoverySucceedsAndEmptyArchiveFails() {
+        when(discoveryService.discover(90)).thenReturn(Result.success(List.of()));
+        when(archiveService.publish(90)).thenReturn(Result.failure(new MarketIntelError.ArchiveEmpty(90)));
+
+        assertThat(runner.discoverSources()).isZero();
+        assertThat(runner.publishArchive()).isOne();
+    }
+
+    @Test
+    void dryRunMapsItsSuccessAndFailureToExitCodes() {
+        when(dryRunService.render()).thenReturn(Result.success(null))
+                .thenReturn(Result.failure(new MarketIntelError.DryRunFailed()));
+
+        assertThat(runner.dryRun()).isZero();
+        assertThat(runner.dryRun()).isOne();
+    }
+
+    @Test
+    void successfulReplaysLogTheirReportsAndExitZero() {
+        var replay = new ReplayService.ReplayReport("job", 1, List.of());
+        var prompt = new ReplayService.PromptReplayReport("job", null, List.of(), List.of(), 1);
+        when(replayService.replay("job")).thenReturn(Result.success(replay));
+        when(replayService.replayPrompt("job")).thenReturn(Result.success(prompt));
+
+        assertThat(runner.replay(List.of("job"))).isZero();
+        assertThat(runner.replayPrompt(List.of("job"))).isZero();
+        verify(replayService).logReplay(replay);
+        verify(replayService).logPromptReplay(prompt);
+    }
+
+    @Test
+    void invalidReplayArgumentsDoNotCallTheServices() {
+        assertThat(runner.replay(List.of(" "))).isOne();
+        assertThat(runner.replayPrompt(List.of())).isOne();
+        verifyNoInteractions(replayService);
+    }
+
+    @Test
+    void missingReplayEditionOrInputExitsOne() {
+        when(replayService.replay("missing")).thenReturn(Result.failure(new MarketIntelError.ReplayEditionMissing("missing")));
+        when(replayService.replayPrompt("missing")).thenReturn(Result.failure(new MarketIntelError.PromptReplayInputMissing("missing")));
+
+        assertThat(runner.replay(List.of("missing"))).isOne();
+        assertThat(runner.replayPrompt(List.of("missing"))).isOne();
     }
 
     private static Result<String, MarketIntelError> failed(String jobId, ReportJobStatus status, String detail) {
