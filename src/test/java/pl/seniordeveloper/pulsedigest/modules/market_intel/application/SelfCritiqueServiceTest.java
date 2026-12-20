@@ -34,6 +34,15 @@ class SelfCritiqueServiceTest {
     }
 
     @Test
+    void exactlyHalfTheEditionCanBeCutOnlyWhenEnforcing() {
+        var enforced = new SelfCritiqueService(items -> cut(1, 2), new SelfCritiquePolicy(true, true));
+        var observed = new SelfCritiqueService(items -> cut(1, 2), new SelfCritiquePolicy(true, false));
+
+        assertThat(enforced.apply(FOUR)).extracting(DigestItem::url).containsExactly(url(3), url(4));
+        assertThat(observed.apply(FOUR)).containsExactlyElementsOf(FOUR);
+    }
+
+    @Test
     void aCritiqueThatWouldGutTheEditionIsIgnoredEntirely() {
         // Cutting most of an edition is disagreement with it, not critique of it — far more likely a
         // confused model than a uniformly bad digest. Partially honouring it would invent a
