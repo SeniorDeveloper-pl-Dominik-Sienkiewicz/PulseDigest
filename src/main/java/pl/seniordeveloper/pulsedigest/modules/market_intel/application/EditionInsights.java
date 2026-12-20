@@ -26,6 +26,7 @@ final class EditionInsights {
     private static final Pattern COUNT = Pattern.compile("0|[1-9][0-9]{0,7}");
     private static final String UNKNOWN = "NA";
 
+    private final Set<String> importedItems = new HashSet<>();
     private final List<Edition> editions = new ArrayList<>();
     private final Map<String, Section> sections = new TreeMap<>();
 
@@ -100,8 +101,14 @@ final class EditionInsights {
         require(!editions.isEmpty() && editions.getLast().delivered());
         Edition current = editions.getLast();
         switch (fields[0]) {
-            case "I" -> {
-                require(fields.length == 6 && current.topics().add(label(fields[2])));
+            case "I", "X" -> {
+                final boolean imported = fields[0].equals("X");
+                require(fields.length == (imported ? 7 : 6));
+                if (imported) {
+                    require(importedItems.add(label(fields[6])));
+                }
+                final boolean newTopic = current.topics().add(label(fields[2]));
+                require(newTopic || imported);
                 current.technologies().add(label(fields[3]));
                 String section = label(fields[1]);
                 int weight = count(fields[5]);

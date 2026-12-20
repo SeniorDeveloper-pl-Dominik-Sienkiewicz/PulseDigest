@@ -175,7 +175,12 @@ would cut or merge and leave the edition unchanged. The [calibration protocol](d
 describes the offline policy fixtures, successive-edition comparisons, source rankings and shadow-policy summaries.
 The optional [edition insights report](docs/calibration.md#edition-insights) compares topics and technology
 trends, flags conflicting claims and simulates section ordering from an offline feedback worksheet.
-It estimates AI cost per useful item and identifies editions eligible for manual review.
+It estimates AI cost per useful item and identifies editions eligible for manual review. Joined local
+exports additionally support historical source usefulness and corroboration, profile simulation,
+recurring topics, monthly cost forecasts and per-configuration evidence counts.
+The [offline editorial simulation](docs/calibration.md#offline-editorial-simulation) ranks candidates
+for a proposed edition, estimates input savings from duplicate removal and compares two ranking
+profiles on historical items. A standalone HTML report shows changes, quality, sources and spend.
 The rendered edition is also written to
 `build/digest.html` before the send, so a failed delivery still leaves it as a run artifact.
 

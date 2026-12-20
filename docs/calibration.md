@@ -152,3 +152,138 @@ It cannot verify that the operator included all editions or that two origins are
   wrong or unresolved decisions yield HOLD. The number beside the verdict is the sequence length.
   A conflict flag concerns editorial content and is independent of shadow decision assessments.
   Synthetic data cannot establish production readiness.
+
+### Joined local exports and historical report (PUL-21–27)
+
+The independent source launcher accepts three local headerless TSV exports with stable,
+synthetic or anonymized aliases. Use JDK 27 from the repository root. The following
+command prints the extended report including a monthly USD budget of 10.00 and two
+remaining scheduled issues in the month of the last exported UTC date.
+
+```bash
+java src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionExportInsights.java docs/examples/insights-editions.tsv docs/examples/insights-items.tsv docs/examples/insights-feedback.tsv 10.00 2
+```
+
+Generate the original report from the joined worksheet with a pipeline (enable pipefail
+when scripting to surface failures in either stage):
+
+```bash
+set -o pipefail
+java src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionExportInsights.java --worksheet docs/examples/insights-editions.tsv docs/examples/insights-items.tsv docs/examples/insights-feedback.tsv | java src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionInsights.java
+```
+
+Each input is at most 1 MiB and each line at most 512 characters. Export at most 366 distinct
+scheduled UTC dates (including failed and skipped dates). Order is immaterial. The examples
+contain no production data. All aliases use the worksheet's alias grammar; every item alias
+is globally unique within an export. The feedback export contains at most one final vote per
+item. An empty feedback file means no votes. Never put URLs, account IDs, raw content or names
+in these files. Every included data field must fit the documented export schema.
+
+| Export | Columns in order |
+|---|---|
+| [Editions](examples/insights-editions.tsv) | edition alias, UTC date, configuration alias, outcome, AI cents, expected, correct, wrong, uncertain. Same definition and missing markers as worksheet E. |
+| [Items](examples/insights-items.tsv) | edition alias, item alias, section, topic, technology, source alias, independent origin alias or NA, specific proposition alias or NA, position (yes/no/NA), novelty (new/same/NA), assessment (correct/wrong/NA), profile weight (1–5). |
+| [Feedback](examples/insights-feedback.tsv) | item alias, final vote UTC date, explicit vote (up/down). |
+
+Use a new configuration alias when any profile weight, model, source roster or review policy
+changes. Duplicate dates, edition aliases, item aliases, votes, contradictory positions within
+one declared origin and proposition, and dangling observations are errors. Mark origin NA if
+independence is unknown. An origin alias identifies the original evidence, so syndicated copies
+share the same origin. Use NA for unassessed claims and unknown novelty. Generated worksheets
+use X rows (the I columns followed by the unique item alias) and deduplicated C rows.
+Different items may mention the same topic. Repeated item aliases invalidate the worksheet.
+The original I row and calibration procedure remain supported.
+
+The additional report contains:
+
+* `topic-window`: days (7, 30, 90), topic, current and adjacent prior counts per delivered edition;
+  the end is the UTC date of the latest scheduled edition. The final column is `rising`, `falling`,
+  `stable` or `NA` from a comparison of the normalized fractions.
+* `source`: source, up votes per explicit vote, evidence-supported items per assessed or corroborated
+  items. A claim independently supported by at least two known distinct origins with no conflicting
+  declared origin qualifies as corroborated. Explicit assessments take precedence. `NA` indicates
+  that no evidence was available for that measure. Corroboration is not proof of truth.
+* `simulation`: edition, section order using profile weight times up-vote fraction from earlier
+  editions of the same configuration. A vote on or after the simulated edition date cannot affect
+  its order. Unrated sections are omitted. `profile` shows the weight-only baseline. Ties are alphabetical.
+* `recurrence`: latest topic with at least three consecutive scheduled appearances. A new item in
+  either of the last two appearances indicates `new`, otherwise unknown novelty yields `NA` and
+  explicit same evidence yields `repeat`. A failed, skipped or topic-absent issue breaks the streak.
+* `budget`: known monthly AI spend, projection, operator USD limit, and `UNDER`, `AT_LIMIT`, `OVER`
+  or `NA`. Projection adds the rounded average of at least two comparable completed editions of the
+  latest configuration times the supplied remaining scheduled count. Missing costs or insufficient
+  comparable observations yield an unavailable forecast. Supply a count of 0–31; this is a scenario,
+  not spend enforcement.
+* `edition` and `config`: delivery counts per scheduled issue, positive votes per rated item,
+  correct decisions per expected decision. Unknown or empty denominators are unavailable.
+  Comparing these fractions requires checking comparable review policy and the sample size.
+  No winner is selected.
+
+These local calculations consume only the input exports, require no credentials and make no
+model, database or delivery calls. Assessment, independent origin, novelty and cost are provided
+by the operator, and automated analysis cannot establish their correctness.
+
+### Offline editorial simulation
+
+Use JDK 27 from the repository root with the three exports above and a fourth
+[synthetic candidate pool](examples/insights-candidates.tsv). The date is the proposed
+UTC publication date, strictly later than every scheduled export date. The last argument
+is a scenario price in USD per million input tokens (0–99999999.99, at most two decimal places).
+Run the text simulation and save a self-contained HTML report locally.
+
+```bash
+tool=src/main/java/pl/seniordeveloper/pulsedigest/modules/market_intel/application/EditionExportInsights.java
+set -- docs/examples/insights-editions.tsv docs/examples/insights-items.tsv docs/examples/insights-feedback.tsv
+java "$tool" --plan "$@" docs/examples/insights-candidates.tsv 2026-04-09 2.50
+mkdir -p build
+java "$tool" --html "$@" docs/examples/insights-candidates.tsv 2026-04-09 2.50 > build/editorial.html
+```
+
+With only the three exports, `--html` omits the proposal. The report compares the last
+two delivered issues, identifies added and absent topics, new propositions and changes
+of position, and includes the quality and source ratios defined above. Spend sums only
+known amounts and states how many scheduled issues supplied them. These retrospective
+tables include final votes and assessments. Keep the report private just like its inputs.
+The CLI reads local files and writes stdout. It never schedules a run or submits a prompt.
+
+Each headerless candidate row contains nine tab-separated fields in this order.
+
+| Field | Rule |
+|---|---|
+| Item | Alias unique across history and candidates |
+| Section, topic, source | Three aliases using the historical vocabulary |
+| Origin | Independent origin alias, or NA when unknown |
+| Proposition, position | Specific proposition alias and yes/no. Keep the same scope and time for a given proposition. One known origin cannot take both sides in the pool. |
+| Weight | Integer 1–5, consistent within each candidate section |
+| Input tokens | Estimated incremental tokens for this item, integer 1–99999999 |
+
+The same file, line, numeric and alias limits apply. An empty pool yields `selection NA`.
+For the synthetic example, `duplicate syndicated patch` means the copy was removed
+and patch retained. The next line is `tokens 810 560 saved 250 USD 0.000625`.
+Only identical topic, proposition, position and known origin qualify as duplicates.
+Keep the highest-ranked copy, breaking ties by item alias. Preserve independent evidence
+and unknown origins. Savings equal discarded tokens times the price divided by one million.
+This excludes fixed prompt overhead, output, caching and all later editorial cuts.
+
+The balanced ranking selects one item per topic, up to five. Each row shows the
+decision, alias, topic, reason, proposition, position, section, source and scores out of 100.
+`pick` marks the proposal and `reserve` the remaining eligible evidence.
+`review` holds repeats, reversed positions and conflicting new propositions for human review.
+
+| Component | Calculation before weighting |
+|---|---|
+| Novelty | 100 for an unseen topic, 40 for an unseen proposition on a previously covered topic. A previously covered proposition on that topic, an unknown proposition on a known topic or opposing current positions score 0 and are ineligible. |
+| Usefulness | One third profile weight normalized to 5 and two thirds historical section up-vote fraction. |
+| Source quality | Fraction of the source's earlier items with unanimous support among items with a known origin and at least two distinct known origins for the proposition in that issue. Disagreement lowers this proxy for corroboration. |
+
+An unavailable vote or source fraction defaults to 50%. The profiles pool prior
+issues across configurations, so stable alias semantics matter. A new proposition
+is a proxy for a material update. Editors must verify scope, importance and independence.
+
+Each `replay` line in the joined text and HTML reports gives the delivered edition alias,
+pool size and selected aliases for balanced (40/35/25) and usefulness-first (20/55/25)
+weights, in the component order above. Both use the same delivered items and their
+original profile weights. The replay cannot recover candidates omitted from those issues.
+It uses only earlier issues for source history and votes dated strictly before the simulated
+issue, including for the next proposal. Undated assessments and novelty labels never affect
+selection. NA means neither a new topic nor an eligible update was available for that profile.
