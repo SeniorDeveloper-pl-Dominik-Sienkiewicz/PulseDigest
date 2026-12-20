@@ -33,6 +33,15 @@ class EditionExportInsightsTest {
     }
 
     @Test
+    void rejectsAReplayedGeneratedVote() {
+        final String sameTopic = ITEMS + "e3 d tech search java src3 origin2 claim yes same NA 2\n";
+        final String worksheet = EditionExportInsights.worksheet(tsv(EDITIONS), tsv(sameTopic), tsv(FEEDBACK));
+        assertThat(EditionInsights.render(worksheet)).contains("section tech 2/3");
+        final String replay = worksheet.lines().filter(line -> line.startsWith("X\t")).findFirst().orElseThrow();
+        assertThatIllegalArgumentException().isThrownBy(() -> EditionInsights.render(worksheet + replay + "\n"));
+    }
+
+    @Test
     void distinguishesNoveltyAndSyndicationFromIndependentEvidence() {
         final String syndicated = ITEMS + "e3 d tech search java src3 origin1 claim yes same NA 2\n";
         assertThat(EditionExportInsights.report(tsv(EDITIONS), tsv(syndicated), "", "10", "2"))

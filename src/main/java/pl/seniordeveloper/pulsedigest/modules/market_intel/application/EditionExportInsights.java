@@ -198,7 +198,7 @@ final class EditionExportInsights {
             for (Item item : data.items(e)) {
                 final Vote vote = data.votes().get(item.alias());
                 out.append(String.join("\t", "X", item.section(), item.topic(), item.technology(),
-                        vote == null ? "none" : vote.choice(), Integer.toString(item.weight()))).append('\n');
+                        vote == null ? "none" : vote.choice(), Integer.toString(item.weight()), item.alias())).append('\n');
             }
             claims(data.items(e)).forEach((claim, origins) -> origins.forEach((origin, position) ->
                     out.append(String.join("\t", "C", claim, origin, position)).append('\n')));

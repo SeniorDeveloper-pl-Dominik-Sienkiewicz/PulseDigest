@@ -190,7 +190,8 @@ changes. Duplicate dates, edition aliases, item aliases, votes, contradictory po
 one declared origin and proposition, and dangling observations are errors. Mark origin NA if
 independence is unknown. An origin alias identifies the original evidence, so syndicated copies
 share the same origin. Use NA for unassessed claims and unknown novelty. Generated worksheets
-use X rows (same columns as I, multiple items may mention the same topic) and deduplicated C rows.
+use X rows (the I columns followed by the unique item alias) and deduplicated C rows.
+Different items may mention the same topic. Repeated item aliases invalidate the worksheet.
 The original I row and calibration procedure remain supported.
 
 The additional report contains:
