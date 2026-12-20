@@ -1,6 +1,14 @@
 package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Edition;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Item;
 
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Data;
 
@@ -25,6 +33,9 @@ final class EditorialReportBuilder {
                 </style></head><body>
                 <header>PulseDigest · Analiza lokalna<h1>Przegląd wydań</h1></header>
                 <p>NA oznacza brak danych lub brak podstaw do obliczenia wskaźnika.</p>
+                """);
+        out.append("<h2>Co zmieniło się od ostatniego wydania?</h2><pre>").append(escape(changes(data))).append("</pre>");
+        out.append("""
                 <h2>Koszty AI</h2>
                 <section><table><thead><tr><th>Data UTC<th>Wydanie<th>Konfiguracja<th>Status<th>Koszt</thead><tbody>
                 """);
@@ -49,6 +60,44 @@ final class EditorialReportBuilder {
                 .append("zrównoważonym (balanced) i nastawionym na przydatność (useful).</p><pre>")
                 .append(escape(replay)).append("</pre></body></html>");
         return out.toString();
+    }
+
+    private static String changes(Data data) {
+        final var latest = data.editions().reversed().stream().filter(Edition::delivered).limit(2).toList();
+        if (latest.size() < 2) {
+            return "NA";
+        }
+        final Edition before = latest.getLast();
+        final Edition after = latest.getFirst();
+        return before.alias() + " → " + after.alias() + "\n" + changes(data.items(before), data.items(after));
+    }
+
+    private static String changes(List<Item> before, List<Item> after) {
+        final Set<String> topics = before.stream().map(Item::topic).collect(Collectors.toSet());
+        final Set<String> claims = new HashSet<>();
+        final Set<String> positions = new HashSet<>();
+        for (Item item : before) {
+            final String key = item.topic() + ":" + item.claim();
+            claims.add(key);
+            positions.add(key + ":" + item.position());
+        }
+        final Set<String> changes = new TreeSet<>();
+        final Set<String> missing = new HashSet<>(topics);
+        for (Item item : after) {
+            missing.remove(item.topic());
+            final String key = item.topic() + ":" + item.claim();
+            if (!topics.contains(item.topic())) {
+                changes.add(item.topic() + " · nowy temat");
+            } else if (item.claim().equals("NA")) {
+                changes.add(item.topic() + " · brak danych o tezie");
+            } else if (!claims.contains(key)) {
+                changes.add(item.topic() + " · nowa teza " + item.claim());
+            } else if (!positions.contains(key + ":" + item.position())) {
+                changes.add(item.topic() + " · zmiana stanowiska " + item.claim() + " · wymaga weryfikacji");
+            }
+        }
+        missing.forEach(topic -> changes.add(topic + " · brak w bieżącym wydaniu"));
+        return changes.isEmpty() ? "Brak zmian" : String.join("\n", changes);
     }
 
     private static String usd(long cents) {
