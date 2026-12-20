@@ -9,7 +9,7 @@
 #
 # Read-only: only runs `gh secret list` / `gh variable list`. It never sets anything.
 #
-# Auth: if the env file (default <repo>/.env) defines GH_TOKEN, the script uses it for every
+# Auth: if the env file (default <repo>/.env, or <repo>/.env.pass without it) defines GH_TOKEN, the script uses it for every
 # gh call — so it works regardless of your shell's gh auth, and overrides a too-narrow
 # GH_TOKEN/GITHUB_TOKEN exported globally. Blank/absent → falls back to your `gh auth login`.
 #
@@ -31,7 +31,10 @@ done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WF_DIR="$ROOT/.github/workflows"
-[ -n "$ENV_FILE" ] || ENV_FILE="$ROOT/.env"
+if [ -z "$ENV_FILE" ]; then
+  ENV_FILE="$ROOT/.env"
+  [ -f "$ENV_FILE" ] || ENV_FILE="$ROOT/.env.pass"
+fi
 
 if [ -t 1 ]; then
   GREEN=$'\033[32m'; RED=$'\033[31m'; YELLOW=$'\033[33m'; BOLD=$'\033[1m'; DIM=$'\033[2m'; RESET=$'\033[0m'
@@ -58,11 +61,22 @@ get_env_value() {
   printf '%s' "$val"
 }
 
+# A pass:// reference (see .env.pass) is replaced with its Proton Pass value; anything else is kept.
+resolve_value() {
+  case "$1" in
+    pass://*) printf '{{ %s }}' "$1" | pass-cli inject ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 # Prefer a GH_TOKEN from the env file for every gh call (overrides a too-narrow token already
 # exported in the shell). Exported only into this process + its children, never your shell.
 if [ -f "$ENV_FILE" ]; then
   _ENV_GH_TOKEN="$(get_env_value GH_TOKEN "$ENV_FILE" 2>/dev/null || true)"
-  [ -n "${_ENV_GH_TOKEN:-}" ] && export GH_TOKEN="$_ENV_GH_TOKEN"
+  if [ -n "${_ENV_GH_TOKEN:-}" ]; then
+    GH_TOKEN="$(resolve_value "$_ENV_GH_TOKEN")" || die "cannot read GH_TOKEN from Proton Pass"
+    export GH_TOKEN
+  fi
 fi
 
 command -v gh >/dev/null 2>&1 || die "GitHub CLI (gh) not found — install from https://cli.github.com"
@@ -190,7 +204,7 @@ if [ "$GLOBAL_MISSING" -gt 0 ]; then
     echo "  repo (e.g. an older one), point the script there:"
     echo "    ${BOLD}scripts/gh-secrets-check.sh -R owner/other-repo${RESET}"
   fi
-  echo "Set them from .env with:  ${BOLD}scripts/gh-secrets-sync.sh${RESET}"
+  echo "Set them from .env or Proton Pass with:  ${BOLD}scripts/gh-secrets-sync.sh${RESET}"
   echo "or one-by-one with:       gh secret set <NAME>   /   gh variable set <NAME>"
   exit 1
 fi

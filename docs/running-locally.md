@@ -79,6 +79,32 @@ SUPABASE_DB_PASSWORD=
 The same env vars are used in **GitHub Actions secrets** — local and CI run against the
 **same Supabase database**, guaranteeing "works on my machine == works in prod" parity.
 
+### Credentials from Proton Pass
+
+Instead of a plaintext `.env`, the values can stay in Proton Pass. [`.env.pass`](../.env.pass) is
+committed because it holds only references (`pass://Dev/PulseDigest/<KEY>`);
+[`pass-cli`](https://protonpass.github.io/pass-cli/) resolves them and hands the values to the one
+process it starts. The CLI needs a paid Proton plan.
+
+1. Install it: `brew install protonpass/tap/pass-cli`.
+2. In Proton Pass create the vault `Dev` with an item `PulseDigest`, and in it one hidden field per
+   key, named exactly like the key. Uncomment the optional keys you use in `.env.pass`.
+3. Log in, preferably with a [personal access token](https://protonpass.github.io/pass-cli/commands/personal-access-token/)
+   that can only view the vault `Dev`: a full login lets every program of your account read every vault.
+4. Run `./run.sh --pass`.
+
+A token session lasts two hours, and every start needs the network: without a session or a
+connection `pass-cli` fails before the application starts. To log in again without copying the
+token, keep it in the macOS Keychain, here under the name `proton-pass-dev-token`:
+
+```bash
+PROTON_PASS_PERSONAL_ACCESS_TOKEN="$(security find-generic-password -a "$USER" -s proton-pass-dev-token -w)" pass-cli login
+```
+
+`./run.sh` without the flag still prefers `.env`, and uses Proton Pass once that file is gone.
+`scripts/gh-secrets-sync.sh -f .env.pass` sets the GitHub Actions secrets from the same references;
+the workflows themselves never contact Proton Pass.
+
 ## Database migrations (Flyway)
 
 The schema lives in versioned Flyway migrations under
@@ -284,7 +310,7 @@ on it is what the test trusts.
 ./gradlew bootJar          # production JAR → build/libs/
 ./gradlew test             # unit + integration tests
 ./gradlew sonar            # SonarCloud analysis (needs SONAR_TOKEN; run after test + jacocoTestReport)
-./run.sh                   # run locally (sources .env automatically)
+./run.sh                   # run locally (.env, or Proton Pass without it)
 ```
 
 ### Replaying a past edition
