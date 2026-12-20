@@ -57,7 +57,7 @@ final class ArchitectureRulesTest {
     }
 
     @Test
-    void digestRunnerUseCasesReturnResultExceptTheRecordedLegacySignatures() {
+    void digestRunnerUseCasesReturnResult() {
         var calls = importedClasses().get(DigestRunner.class).getMethodCallsFromSelf().stream()
                 .filter(ArchitectureRulesTest::isApplicationUseCase)
                 .toList();
@@ -66,8 +66,7 @@ final class ArchitectureRulesTest {
                 .filter(call -> !call.getTarget().getRawReturnType().isEquivalentTo(Result.class))
                 .map(ArchitectureRulesTest::signature)
                 .collect(Collectors.toSet());
-        assertThat(legacy).as("remove a legacy entry when migrated; no new non-Result CLI use case may be added")
-                .containsExactlyInAnyOrderElementsOf(LEGACY_USE_CASES);
+        assertThat(legacy).as("every CLI use case must return Result").isEmpty();
     }
 
     private static boolean isApplicationUseCase(JavaMethodCall call) {
@@ -82,15 +81,6 @@ final class ArchitectureRulesTest {
     }
 
     private static final String APPLICATION = "pl.seniordeveloper.pulsedigest.modules.market_intel.application.";
-
-    private static final Set<String> LEGACY_USE_CASES = Set.of(
-            APPLICATION + "ReplayService.replay(java.lang.String):java.util.Optional",
-            APPLICATION + "ReplayService.replayPrompt(java.lang.String):java.util.Optional",
-            APPLICATION + "DryRunService.render():boolean",
-            APPLICATION + "ArchivePublishService.publish(int):int",
-            APPLICATION + "RetrospectiveService.assemble(java.time.LocalDate):"
-                    + "pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Retrospective",
-            APPLICATION + "SourceDiscoveryService.discover(int):java.util.List");
 
     // These are post-use-case diagnostics, not entry points. Keep the two exact void signatures.
     private static final Set<String> REPLAY_DIAGNOSTICS = Set.of(

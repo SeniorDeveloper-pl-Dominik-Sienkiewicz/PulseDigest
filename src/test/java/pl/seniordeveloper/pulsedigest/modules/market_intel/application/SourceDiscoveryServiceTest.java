@@ -24,14 +24,14 @@ class SourceDiscoveryServiceTest {
                 new SourceProposal("Dobre źródło", "rss", "bo tak", List.of("https://example.com/1")),
                 new SourceProposal("Bez dowodów", "rss", "bo tak", List.of())));
 
-        assertThat(service.discover(90)).extracting(SourceProposal::name).containsExactly("Dobre źródło");
+        assertThat(service.discover(90).getValue()).extracting(SourceProposal::name).containsExactly("Dobre źródło");
     }
 
     @Test
     void neverMoreThanThree() {
         var service = service(List.of(proposal(1), proposal(2), proposal(3), proposal(4), proposal(5)));
 
-        assertThat(service.discover(90)).hasSize(3);
+        assertThat(service.discover(90).getValue()).hasSize(3);
     }
 
     @Test
@@ -42,7 +42,7 @@ class SourceDiscoveryServiceTest {
                 },
                 new SourceYieldService());
 
-        assertThat(service.discover(90)).isEmpty();
+        assertThat(service.discover(90).getValue()).isEmpty();
     }
 
     @Test
@@ -57,7 +57,7 @@ class SourceDiscoveryServiceTest {
                 },
                 new SourceYieldService());
 
-        assertThat(service.discover(90)).isEmpty();
+        assertThat(service.discover(90).getValue()).isEmpty();
     }
 
     private static SourceDiscoveryService service(List<SourceProposal> proposals) {

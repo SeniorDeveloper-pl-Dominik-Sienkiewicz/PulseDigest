@@ -3,6 +3,8 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.shared.result.Result;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RetrospectivePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
@@ -45,15 +47,12 @@ public class RetrospectiveService {
     private final SourceYieldService sourceYieldService;
     private final RetrospectivePolicy policy;
 
-    public Retrospective assemble(LocalDate today) {
+    public Result<Retrospective, MarketIntelError> assemble(LocalDate today) {
         List<PastEdition> editions = reportHistoryPort.recentEditions(policy.lookbackDays());
         if (editions.isEmpty()) {
             log.warn("retrospective window={}d has no stored editions — nothing to report",
                     policy.lookbackDays());
-            return new Retrospective(today.minusDays(policy.lookbackDays()), today, 0,
-                    pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PredictionScoreboard
-                            .empty(policy.lookbackDays(), policy.maturityDays()),
-                    List.of(), List.of(), List.of());
+            return Result.failure(new MarketIntelError.RetrospectiveEmpty(today.minusDays(policy.lookbackDays()), today));
         }
         Set<String> upvoted = feedbackPort.upvotedUrls(policy.lookbackDays());
 
@@ -70,7 +69,7 @@ public class RetrospectiveService {
         log.info("retrospective window={}d editions={} endorsed={} persistent={} graded={}",
                 policy.lookbackDays(), retrospective.editions(), retrospective.endorsed().size(),
                 retrospective.persistent().size(), retrospective.scoreboard().graded());
-        return retrospective;
+        return Result.success(retrospective);
     }
 
     /** What the reader actually said yes to, newest first — the one signal they gave deliberately. */

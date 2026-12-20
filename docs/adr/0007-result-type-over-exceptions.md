@@ -14,12 +14,10 @@ Application-layer use cases return `Result<T, E extends DomainError>` — a seal
 interface whose cases are flat `record`s; no inheritance chains.
 
 ```java
-return switch (generateService.handle(command)) {
-    case Result.Success(var jobId) -> deliveredExitCode(jobId);
-    case Result.Failure(MarketIntelError.PipelineFailed e) -> failedExitCode(e.status(), e.detail());
-    case Result.Failure(var error) -> failedExitCode(error);
-};
+return generateService.handle(command).fold(this::deliveredExitCode, this::modeFailure);
 ```
+
+The shared failure handler matches the sealed `MarketIntelError` variants exhaustively.
 
 ## Consequences
 
@@ -74,30 +72,25 @@ anything — the lesson above, applied to the gate itself.
 What it checks is the signature. Whether the failure side of that `Result` is reachable is still the
 question the previous section raised, and no rule answers it.
 
-## Wider dispatch boundary and legacy baseline (2026-12-20)
+## Wider dispatch boundary (2026-12-20)
 
-All seven `DigestRunner` CLI operations are in scope. Internal collaborators may return domain
-values, `Optional` or collections when those express ordinary absence rather than a use-case failure.
-The existing command/query handler gate remains. The new
-`digestRunnerUseCasesReturnResultExceptTheRecordedLegacySignatures` gate inspects the actual
-application method calls made by the runner. The existing `ReplayService.logReplay` and
-`logPromptReplay` void diagnostic calls are not use-case entry points. Policies and error values
-are not entry points either.
+All seven `DigestRunner` CLI operations return `Result<T, MarketIntelError>`. The
+`digestRunnerUseCasesReturnResult` gate inspects actual application method calls made by the runner.
+The two exact void diagnostics `ReplayService.logReplay` and `logPromptReplay`, policies and error
+values are outside the entry-point boundary. The original command/query handler gate remains.
 
-Exactly six raw-return entry-point signatures are recorded as legacy debt in the gate:
+| Method | Success value | Expected failure |
+|---|---|---|
+| `ReplayService.replay(String)` | `ReplayReport` | `ReplayEditionMissing` |
+| `ReplayService.replayPrompt(String)` | `PromptReplayReport` | `PromptReplayInputMissing` or `PromptReplayEditionMissing` |
+| `DryRunService.render()` | `Void` | `DryRunFailed` |
+| `ArchivePublishService.publish(int)` | published count | `ArchiveEmpty` |
+| `RetrospectiveService.assemble(LocalDate)` | `Retrospective` | `RetrospectiveEmpty` |
+| `SourceDiscoveryService.discover(int)` | proposals, including an empty list | no expected domain failure |
 
-| Existing method | Current result |
-|---|---|
-| `ReplayService.replay(String)` | `Optional<ReplayReport>` |
-| `ReplayService.replayPrompt(String)` | `Optional<PromptReplayReport>` |
-| `DryRunService.render()` | `boolean` |
-| `ArchivePublishService.publish(int)` | `int` |
-| `RetrospectiveService.assemble(LocalDate)` | `Retrospective` |
-| `SourceDiscoveryService.discover(int)` | `List<SourceProposal>` |
-
-A new raw-return dispatch or change to a recorded raw signature fails the gate. A migrated method
-must be removed from the baseline. The existing CLI exit codes and method signatures are intentionally
-preserved until their separately approved migration. A successful discovery may legitimately return
-zero proposals, whereas an absent replay edition or an empty archive indicates operational failure.
-The gate checks return signatures; reachable domain failures and exhaustive handling still require
-behavioral verification as described above.
+Discovery with no evidence remains a successful operation. The other expected failures exit 1.
+The runner handles the sealed errors exhaustively and preserves existing diagnostics; an empty
+archive is never written, and an empty retrospective never sent. Unexpected infrastructure
+exceptions preserve their existing propagation. Internal collaborators may return ordinary domain
+values, `Optional` or collections. The ArchUnit gate guards signatures, and behavioral unit tests
+verify the expected outcomes and side-effect boundaries.

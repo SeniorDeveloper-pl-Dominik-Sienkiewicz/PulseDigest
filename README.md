@@ -171,7 +171,8 @@ sequenceDiagram
 ```
 
 Self-critique and semantic clustering run in shadow mode (`enforcing: false`): they log what they
-would cut or merge and leave the edition unchanged. The rendered edition is also written to
+would cut or merge and leave the edition unchanged. The [calibration protocol](docs/calibration.md)
+describes the offline policy fixtures and the review of scheduled editions. The rendered edition is also written to
 `build/digest.html` before the send, so a failed delivery still leaves it as a run artifact.
 
 ### How a run ends
@@ -330,7 +331,7 @@ Three tiers, because what you need depends on how far you want to go:
 ## Build commands
 
 The Java architecture gate permits only Jackson schema annotations as Jackson dependencies in the production domain and
-prevents new non-`Result` CLI entry points beyond six explicitly recorded legacy signatures
+requires all seven CLI use-case entry points to return `Result`
 ([ADR-0003](docs/adr/0003-jsonb-payload-with-domain-records.md), [ADR-0007](docs/adr/0007-result-type-over-exceptions.md)).
 The Edge Functions have their own Deno checks, described in the receiver and watchdog guides.
 Both functions import the same pinned Supabase client through Deno's native `npm:` support.
