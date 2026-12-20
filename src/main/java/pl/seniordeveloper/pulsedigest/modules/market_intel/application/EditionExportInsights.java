@@ -60,6 +60,13 @@ final class EditionExportInsights {
 
     static void main(String[] args) {
         try {
+            if (args.length == 7) {
+                require(args[0].equals("--plan") || args[0].equals("--html"));
+                final Data data = importData(read(args[1]), read(args[2]), read(args[3]));
+                final String proposal = plan(data, read(args[4]), args[5], args[6]);
+                System.out.print(args[0].equals("--plan") ? proposal : html(data, proposal));
+                return;
+            }
             require(args.length == 4 || args.length == 5);
             if (args.length == 4) {
                 final boolean html = args[0].equals("--html");
@@ -72,7 +79,7 @@ final class EditionExportInsights {
                 System.out.print(report(read(args[0]), read(args[1]), read(args[2]), args[3], args[4]));
             }
         } catch (IllegalArgumentException ex) {
-            System.err.println("Invalid local exports or budget parameters.");
+            System.err.println("Invalid local exports or report parameters.");
             System.exit(2);
         } catch (IOException ex) {
             System.err.println("Export read failed: " + ex.getClass().getSimpleName());
@@ -88,15 +95,44 @@ final class EditionExportInsights {
         }
     }
 
+    static String plan(String editions, String items, String votes, String candidates, String cutoff, String price) {
+        return plan(importData(editions, items, votes), candidates, cutoff, price);
+    }
+
+    private static String plan(Data data, String candidates, String cutoff, String price) {
+        final LocalDate scheduled = date(cutoff);
+        require(scheduled.isAfter(data.editions().getLast().date()));
+        final Set<String> ids = data.items().values().stream().flatMap(List::stream).map(Item::alias).collect(Collectors.toSet());
+        final Map<String, Integer> weights = new HashMap<>();
+        final List<Item> pool = new ArrayList<>();
+        final Map<String, Integer> tokens = new HashMap<>();
+        for (String[] row : rows(candidates, 9)) {
+            final Item item = new Item(NA, alias(row[0]), alias(row[1]), alias(row[2]), NA, alias(row[3]),
+                    optionalAlias(row[4]), alias(row[5]), choice(row[6], "yes", "no"), NA, NA, number(row[7]));
+            require(ids.add(item.alias()) && item.weight() >= 1 && item.weight() <= 5);
+            final Integer weight = weights.putIfAbsent(item.section(), item.weight());
+            require(weight == null || weight == item.weight());
+            final int size = number(row[8]);
+            require(size > 0);
+            tokens.put(item.alias(), size);
+            pool.add(item);
+        }
+        claims(pool);
+        return EditorialReplay.plan(data, scheduled, pool, tokens, usd(price));
+    }
+
     static String html(String editions, String items, String votes) {
-        final Data data = importData(editions, items, votes);
+        return html(importData(editions, items, votes), "");
+    }
+
+    private static String html(Data data, String proposal) {
         final var sources = new StringBuilder();
         final var quality = new StringBuilder();
         final var replay = new StringBuilder();
         sources(sources, data);
         comparisons(quality, data);
         EditorialReplay.compare(replay, data);
-        return EditorialReportBuilder.render(data, quality.toString(), sources.toString(), replay.toString());
+        return EditorialReportBuilder.render(data, quality.toString(), sources.toString(), replay.toString(), proposal);
     }
 
     static String worksheet(String editions, String items, String votes) {
@@ -105,7 +141,6 @@ final class EditionExportInsights {
 
     static String report(String editions, String items, String votes, String budget, String remaining) {
         final Data data = importData(editions, items, votes);
-        require(budget.matches("(?:0|[1-9][0-9]{0,7})(?:\\.[0-9]{1,2})?"));
         final int scheduled = number(remaining);
         require(scheduled >= 0 && scheduled <= 31);
         final StringBuilder out = new StringBuilder();
@@ -114,9 +149,14 @@ final class EditionExportInsights {
         simulation(out, data);
         EditorialReplay.compare(out, data);
         recurrence(out, data);
-        budget(out, data, new BigDecimal(budget).setScale(2), scheduled);
+        budget(out, data, usd(budget), scheduled);
         comparisons(out, data);
         return out.toString();
+    }
+
+    private static BigDecimal usd(String budget) {
+        require(budget.matches("(?:0|[1-9][0-9]{0,7})(?:\\.[0-9]{1,2})?"));
+        return new BigDecimal(budget).setScale(2);
     }
 
     private static Data importData(String editions, String items, String votes) {

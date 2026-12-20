@@ -7,17 +7,16 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Data;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Edition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Item;
-
-import pl.seniordeveloper.pulsedigest.modules.market_intel.application.EditionExportInsights.Data;
 
 /** PUL-34: a portable report without scripts, external resources or credentials. */
 final class EditorialReportBuilder {
     private EditorialReportBuilder() {
     }
 
-    static String render(Data data, String quality, String sources, String replay) {
+    static String render(Data data, String quality, String sources, String replay, String proposal) {
         final var out = new StringBuilder("""
                 <!doctype html>
                 <html lang="pl"><head><meta charset="utf-8">
@@ -34,6 +33,10 @@ final class EditorialReportBuilder {
                 <header>PulseDigest · Analiza lokalna<h1>Przegląd wydań</h1></header>
                 <p>NA oznacza brak danych lub brak podstaw do obliczenia wskaźnika.</p>
                 """);
+        if (!proposal.isEmpty()) {
+            out.append("<h2>Propozycja następnego wydania</h2><p>Symulacja. Oszczędności dotyczą tylko tokenów wejściowych. ")
+                    .append("Pozycje review wymagają sprawdzenia.</p><pre>").append(escape(proposal)).append("</pre>");
+        }
         out.append("<h2>Co zmieniło się od ostatniego wydania?</h2><pre>").append(escape(changes(data))).append("</pre>");
         out.append("""
                 <h2>Koszty AI</h2>
