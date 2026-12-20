@@ -325,7 +325,7 @@ Three tiers, because what you need depends on how far you want to go:
 ./gradlew bootJar          # production JAR → build/libs/
 ./gradlew test             # unit + integration tests
 ./gradlew sonar            # SonarCloud analysis (needs SONAR_TOKEN; run after test + jacocoTestReport)
-./run.sh                   # run locally (sources .env automatically)
+./run.sh                   # run locally (.env, or Proton Pass without it)
 ```
 
 
