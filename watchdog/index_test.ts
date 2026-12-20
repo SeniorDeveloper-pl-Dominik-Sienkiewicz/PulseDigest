@@ -209,3 +209,59 @@ Deno.test("Resend rejects provider failures without exposing the response body a
   assert(!error.message.includes(privateDetail));
   assertEquals(requests, 1);
 });
+
+Deno.test("read and mail outage recovery is independent across UTC days", async () => {
+  const events: WatchdogEvent[] = [];
+  const keys: string[] = [];
+  let checkedAt = now;
+  let databaseUp = false;
+  const handler = createWatchdogHandler({
+    token,
+    now: () => checkedAt,
+    readLatest: () =>
+      databaseUp
+        ? Promise.resolve(checkedAt.toISOString())
+        : Promise.reject(new Error(privateDetail)),
+    sendAlert: ({ idempotencyKey }) => {
+      keys.push(idempotencyKey);
+      return keys.length === 1
+        ? Promise.reject(new Error(privateDetail))
+        : Promise.resolve();
+    },
+    report: (event) => events.push(event),
+  });
+
+  assertEquals((await handler(request())).status, 502);
+  assertEvent(events, 502, "ALERT_FAILED");
+  assertEquals(events[0].alertReason, "READ_FAILED");
+  assertEquals((await handler(request())).status, 503);
+  checkedAt = new Date("2026-12-21T00:00:00Z");
+  assertEquals((await handler(request())).status, 503);
+  databaseUp = true;
+  assertEquals((await handler(request())).status, 200);
+  assertEquals(keys, [
+    "pulsedigest-watchdog/2026-12-20",
+    "pulsedigest-watchdog/2026-12-20",
+    "pulsedigest-watchdog/2026-12-21",
+  ]);
+  assertEquals(events.map((event) => event.outcome), [
+    "ALERT_FAILED",
+    "READ_FAILED",
+    "READ_FAILED",
+    "HEALTHY",
+  ]);
+  assertEquals(new Set(events.map((event) => event.requestId)).size, 4);
+  assert(!JSON.stringify(events).includes(privateDetail));
+});
+
+Deno.test("concurrent outage probes share the daily key and retain distinct traces", async () => {
+  const { handler, alerts, events, reads } = fixture(null, true);
+  const responses = await Promise.all([handler(request()), handler(request())]);
+  assertEquals(responses.map((response) => response.status), [503, 503]);
+  assertEquals(reads(), 2);
+  assertEquals(alerts.length, 2);
+  assertEquals(alerts[0], alerts[1]);
+  assertEquals(alerts[0].reason, "READ_FAILED");
+  assertEquals(events.length, 2);
+  assert(events[0].requestId !== events[1].requestId);
+});
