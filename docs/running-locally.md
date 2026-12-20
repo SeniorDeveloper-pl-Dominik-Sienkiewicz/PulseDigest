@@ -489,5 +489,6 @@ authenticated via `gh auth login`). Both derive the required set **straight from
 > Give that token the repo **Secrets** (and **Variables**) permission: *Read* for `check`,
 > *Read and write* for `sync`. Leave `GH_TOKEN=` blank in `.env` to fall back to your
 > `gh auth login` (keyring) token. `GH_TOKEN` is the scripts' own auth — `sync` never pushes
-> it as a repo secret. If gh still returns `HTTP 403`, the scripts surface it with a targeted
+> it as a repo secret. Without `.env` both scripts read `.env.pass`, which holds no `GH_TOKEN`, so
+> they use your `gh auth login`. If gh still returns `HTTP 403`, the scripts surface it with a targeted
 > hint instead of silently reporting everything as "missing".
