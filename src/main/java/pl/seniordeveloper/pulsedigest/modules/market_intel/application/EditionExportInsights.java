@@ -27,28 +27,28 @@ final class EditionExportInsights {
     private EditionExportInsights() {
     }
 
-    private record Edition(String alias, LocalDate date, String config, String status, int cents,
+    record Edition(String alias, LocalDate date, String config, String status, int cents,
                            int expected, int correct, int wrong, int uncertain) {
         boolean delivered() {
             return status.equals("delivered");
         }
     }
 
-    private record Item(String edition, String alias, String section, String topic, String technology,
+    record Item(String edition, String alias, String section, String topic, String technology,
                         String source, String origin, String claim, String position, String novelty,
                         String assessment, int weight) {
     }
 
-    private record Vote(LocalDate date, String choice) {
+    record Vote(LocalDate date, String choice) {
     }
 
-    private record Data(List<Edition> editions, Map<String, List<Item>> items, Map<String, Vote> votes) {
+    record Data(List<Edition> editions, Map<String, List<Item>> items, Map<String, Vote> votes) {
         List<Item> items(Edition edition) {
             return items.getOrDefault(edition.alias(), List.of());
         }
     }
 
-    private record Count(int up, int total) {
+    record Count(int up, int total) {
         Count add(boolean positive) {
             return new Count(up + (positive ? 1 : 0), total + 1);
         }
@@ -96,6 +96,7 @@ final class EditionExportInsights {
         trends(out, data);
         sources(out, data);
         simulation(out, data);
+        EditorialReplay.compare(out, data);
         recurrence(out, data);
         budget(out, data, new BigDecimal(budget).setScale(2), scheduled);
         comparisons(out, data);
@@ -272,7 +273,7 @@ final class EditionExportInsights {
         }
     }
 
-    private static Map<String, Map<String, String>> claims(List<Item> items) {
+    static Map<String, Map<String, String>> claims(List<Item> items) {
         final Map<String, Map<String, String>> propositions = new TreeMap<>();
         for (Item item : items) {
             if (!item.claim().equals(NA) && !item.origin().equals(NA)) {
@@ -284,7 +285,7 @@ final class EditionExportInsights {
         return propositions;
     }
 
-    private static boolean corroborated(Item item, Map<String, String> origins) {
+    static boolean corroborated(Item item, Map<String, String> origins) {
         return !item.origin().equals(NA) && origins.size() >= 2
                 && origins.values().stream().allMatch(item.position()::equals);
     }
