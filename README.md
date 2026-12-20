@@ -333,6 +333,8 @@ The Java architecture gate permits only Jackson schema annotations as Jackson de
 prevents new non-`Result` CLI entry points beyond six explicitly recorded legacy signatures
 ([ADR-0003](docs/adr/0003-jsonb-payload-with-domain-records.md), [ADR-0007](docs/adr/0007-result-type-over-exceptions.md)).
 The Edge Functions have their own Deno checks, described in the receiver and watchdog guides.
+Both functions import the same pinned Supabase client through Deno's native `npm:` support.
+CI verifies the published package archives against `deno.lock` without relying on CDN transformations.
 
 ```bash
 ./gradlew clean build      # full build

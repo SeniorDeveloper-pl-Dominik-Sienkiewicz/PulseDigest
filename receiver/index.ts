@@ -14,7 +14,7 @@
 //
 // See receiver/README.md for the contract and for what is verified where.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 import { createFeedbackHandler } from "./handler.ts";
 
