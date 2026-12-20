@@ -172,7 +172,8 @@ sequenceDiagram
 
 Self-critique and semantic clustering run in shadow mode (`enforcing: false`): they log what they
 would cut or merge and leave the edition unchanged. The [calibration protocol](docs/calibration.md)
-describes the offline policy fixtures and the review of scheduled editions. The rendered edition is also written to
+describes the offline policy fixtures, successive-edition comparisons, source rankings and shadow-policy summaries.
+The rendered edition is also written to
 `build/digest.html` before the send, so a failed delivery still leaves it as a run artifact.
 
 ### How a run ends
