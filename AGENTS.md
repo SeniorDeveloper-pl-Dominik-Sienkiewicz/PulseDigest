@@ -119,13 +119,11 @@ return switch (service.handle(command)) {
 ```
 
 `useCaseHandlersReturnResult` governs command/query `*Service.handle` methods.
-`digestRunnerUseCasesReturnResultExceptTheRecordedLegacySignatures` additionally checks the real
-CLI dispatch boundary, with an exact baseline of six known deviations: `ReplayService.replay`,
-`ReplayService.replayPrompt`, `DryRunService.render`, `ArchivePublishService.publish`,
-`RetrospectiveService.assemble` and `SourceDiscoveryService.discover`. No new deviation is allowed;
-remove an entry from the baseline when its signature is migrated. The two existing void replay
-logging helpers are diagnostics rather than use-case entry points. The existing catch-all match in
-`DigestRunner.exitCode` remains a separate debt.
+`digestRunnerUseCasesReturnResult` checks the real CLI dispatch boundary. All seven entry points
+must return `Result`; the two existing void replay logging helpers are diagnostics rather than use-case
+entry points. The runner routes failures through an exhaustive switch over `MarketIntelError`.
+Empty source discovery is a success, while missing replay data, dry-run failure, an empty archive
+and an empty retrospective are typed failures.
 
 Genuinely exceptional conditions (a dead socket, an exhausted quota) throw unchecked exceptions
 defined in `infrastructure/`; `GenerateMarketReportProcessor` is the one boundary that maps them to
@@ -219,7 +217,7 @@ Assertions use AssertJ only.
 6. Use-case `handle` methods return `Result`.
 7. Domain may depend on Jackson schema annotations (`com.fasterxml.jackson.annotation`) only,
    never Jackson runtime APIs. This gate checks production code, so serialization tests can use mappers.
-8. The `DigestRunner` dispatch boundary returns `Result`, except for the exact six legacy signatures.
+8. The `DigestRunner` dispatch boundary returns `Result`, excluding only the two replay diagnostics.
 
 A rule whose selector stops matching must fail ("failed to check any classes"), not pass vacuously.
 Trust any new test or gate only after it has been seen failing on purpose.

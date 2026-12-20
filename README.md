@@ -331,7 +331,7 @@ Three tiers, because what you need depends on how far you want to go:
 ## Build commands
 
 The Java architecture gate permits only Jackson schema annotations as Jackson dependencies in the production domain and
-prevents new non-`Result` CLI entry points beyond six explicitly recorded legacy signatures
+requires all seven CLI use-case entry points to return `Result`
 ([ADR-0003](docs/adr/0003-jsonb-payload-with-domain-records.md), [ADR-0007](docs/adr/0007-result-type-over-exceptions.md)).
 The Edge Functions have their own Deno checks, described in the receiver and watchdog guides.
 Both functions import the same pinned Supabase client through Deno's native `npm:` support.

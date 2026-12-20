@@ -3,6 +3,8 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.shared.result.Result;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ArchivedEdition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ArchiveSitePort;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.ReportHistoryPort;
@@ -28,15 +30,15 @@ public class ArchivePublishService {
     private final ReportHistoryPort reportHistoryPort;
     private final ArchiveSitePort archiveSitePort;
 
-    /** @return how many editions were published; zero means there was nothing stored to publish */
-    public int publish(int lookbackDays) {
+    /** @return how many editions were published; failure means there was nothing stored to publish */
+    public Result<Integer, MarketIntelError> publish(int lookbackDays) {
         List<ArchivedEdition> editions = reportHistoryPort.archivedEditions(lookbackDays);
         if (editions.isEmpty()) {
             log.warn("Archive: no stored editions in the last {}d — nothing to publish", lookbackDays);
-            return 0;
+            return Result.failure(new MarketIntelError.ArchiveEmpty(lookbackDays));
         }
         archiveSitePort.write(editions);
         log.info("Archive: published {} edition(s)", editions.size());
-        return editions.size();
+        return Result.success(editions.size());
     }
 }
