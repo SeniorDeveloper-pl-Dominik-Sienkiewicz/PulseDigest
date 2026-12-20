@@ -46,8 +46,9 @@ tasks.withType<Test> {
         // skipped by editing exactly the file it guards is not a gate.
         "docs/configuration.md",
         // FeedbackReceiverContractTest reads both, to hold the Java and Deno halves of the HMAC
-        // agreement to one vector. CI has no Deno, so this is the only thing that catches drift.
+        // agreement to one vector, alongside the receiver's separate Deno CI job.
         "receiver/index.ts",
+        "receiver/handler.ts",
         "receiver/index_test.ts",
     ).withPropertyName("goldenFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     // A file collection rather than `inputs.dir()`, and the difference is not cosmetic: `inputs.dir()`

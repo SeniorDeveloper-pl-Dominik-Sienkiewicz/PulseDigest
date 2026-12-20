@@ -169,6 +169,31 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  receiver:
+    name: Edge Functions
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: '2.9.9'
+      - name: Check Edge Function format and lint
+        run: |
+          deno fmt --check receiver/*.ts watchdog/*.ts
+          deno lint receiver/*.ts watchdog/*.ts
+      - name: Resolve and type-check Edge Function entry points
+        run: |
+          deno cache --frozen --lock=deno.lock receiver/index.ts watchdog/index.ts
+          deno check --frozen --lock=deno.lock receiver/index.ts watchdog/index.ts
+      - name: Test Edge Functions without runtime permissions
+        run: deno test --frozen --lock=deno.lock receiver/index_test.ts watchdog/index_test.ts
+
   # Why this job exists, given that `check` already runs Flyway.
   #
   # The persistence ITs apply db/migration to a Testcontainers Postgres, so `check` proves the

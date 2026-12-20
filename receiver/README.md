@@ -2,12 +2,16 @@
 
 **This is the source of the function that records 👍/👎/zapisz clicks. It is not proof of what is
 deployed.** It was committed on 2026-10-19 (F6) from the contract the repository already pinned;
-the deployed function predates it. Deploy this one, and the two are the same thing from then on:
+the deployed function predates it. Deploy this version only after reviewing both source files. From the existing Supabase deployment
+checkout, copy `receiver/index.ts` and `receiver/handler.ts` together into
+`supabase/functions/feedback/` and deploy that directory with the Supabase CLI:
 
 ```bash
 supabase functions deploy feedback --no-verify-jwt
-supabase secrets set FEEDBACK_SIGNING_SECRET=<the same value the digest signs with>
 ```
+
+Configure `FEEDBACK_SIGNING_SECRET` in the deployment's secret manager with the same value the
+digest signs with. Never pass the real value in the command line or commit it.
 
 ## Why it is not in the batch
 
@@ -47,15 +51,38 @@ cast a second one later), and the HMAC (a link cannot be forged or re-aimed at a
 *not* defended is a scanner that follows the link exactly once and thereby casts a vote the reader
 never cast. That is recorded in [docs/security.md](../docs/security.md) rather than hidden here.
 
+## Operational visibility
+
+Every completed request emits a single structured `feedback_request` event containing `requestId`,
+`status`, `outcome` and `durationMs`. The database insert has a 10-second timeout. The response and
+logs never contain the signed link, URL, source, category, raw database error or credentials.
+
+| Outcome | HTTP status | Meaning |
+|---|---:|---|
+| `RECORDED` | 200 | The database accepted a row. |
+| `DUPLICATE` | 200 | The first vote still stands; the reader sees the confirmation page. |
+| `INVALID_LINK` | 400 | A required link field is missing or the vote is unrecognized. |
+| `SIGNATURE_REJECTED` | 400 | The configured HMAC did not match; the same generic page is returned. |
+| `INSERT_FAILED` | 500 | The insert failed or threw, including a timeout, without exposing database details. |
+
+Use the deployed function's Logs view to examine counts by `outcome`, failures, and individual
+request IDs. A zero-vote batch aggregate and receiver event counts are complementary evidence. An
+absence of receiver events alone cannot distinguish an idle reader from an unreachable deployment.
+
 ## Tests
 
 ```bash
-deno test --allow-env receiver/
+deno fmt --check receiver/*.ts
+deno lint receiver/*.ts
+deno cache --frozen --lock=deno.lock receiver/index.ts
+deno check --frozen --lock=deno.lock receiver/index.ts
+deno test --frozen --lock=deno.lock receiver/index_test.ts
 ```
 
-Two assertions, both about the HMAC agreement. They are not part of `./gradlew check` — CI has no
-Deno, and a second toolchain for two assertions is a bad trade. They cannot drift from the Java side
-regardless: `FeedbackReceiverContractTest` computes the vector with the production signer and asserts
-that `index_test.ts` pins the same secret, message and signature, and that `index.ts` builds the
-canonical message from the same five fields in the same order. Change one side alone and the Java
-build fails.
+The Deno tests exercise `handler.ts` directly with in-process fake inserts; no environment,
+network, database or credentials are granted at runtime. The `Edge Functions` CI job runs these
+checks separately from Gradle. `FeedbackReceiverContractTest` also computes the shared HMAC vector
+with the Java production signer, checks that the receiver tests pin the same vector, and checks the
+canonical field order in `handler.ts`. `FeedbackVoteContractIT` remains the Java/Postgres side of
+the vote-normalization contract. Neither confirms the deployed revision; that requires an owner-run
+deployment verification.

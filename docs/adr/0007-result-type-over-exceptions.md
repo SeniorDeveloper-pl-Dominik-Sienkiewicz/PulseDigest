@@ -73,3 +73,31 @@ anything — the lesson above, applied to the gate itself.
 
 What it checks is the signature. Whether the failure side of that `Result` is reachable is still the
 question the previous section raised, and no rule answers it.
+
+## Wider dispatch boundary and legacy baseline (2026-12-20)
+
+All seven `DigestRunner` CLI operations are in scope. Internal collaborators may return domain
+values, `Optional` or collections when those express ordinary absence rather than a use-case failure.
+The existing command/query handler gate remains. The new
+`digestRunnerUseCasesReturnResultExceptTheRecordedLegacySignatures` gate inspects the actual
+application method calls made by the runner. The existing `ReplayService.logReplay` and
+`logPromptReplay` void diagnostic calls are not use-case entry points. Policies and error values
+are not entry points either.
+
+Exactly six raw-return entry-point signatures are recorded as legacy debt in the gate:
+
+| Existing method | Current result |
+|---|---|
+| `ReplayService.replay(String)` | `Optional<ReplayReport>` |
+| `ReplayService.replayPrompt(String)` | `Optional<PromptReplayReport>` |
+| `DryRunService.render()` | `boolean` |
+| `ArchivePublishService.publish(int)` | `int` |
+| `RetrospectiveService.assemble(LocalDate)` | `Retrospective` |
+| `SourceDiscoveryService.discover(int)` | `List<SourceProposal>` |
+
+A new raw-return dispatch or change to a recorded raw signature fails the gate. A migrated method
+must be removed from the baseline. The existing CLI exit codes and method signatures are intentionally
+preserved until their separately approved migration. A successful discovery may legitimately return
+zero proposals, whereas an absent replay edition or an empty archive indicates operational failure.
+The gate checks return signatures; reachable domain failures and exhaustive handling still require
+behavioral verification as described above.
