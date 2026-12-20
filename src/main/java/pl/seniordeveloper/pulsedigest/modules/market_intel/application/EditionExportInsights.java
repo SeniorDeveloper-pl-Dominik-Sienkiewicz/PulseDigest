@@ -60,9 +60,14 @@ final class EditionExportInsights {
 
     static void main(String[] args) {
         try {
-            require(args.length == 4 && args[0].equals("--worksheet") || args.length == 5);
+            require(args.length == 4 || args.length == 5);
             if (args.length == 4) {
-                System.out.print(worksheet(read(args[1]), read(args[2]), read(args[3])));
+                final boolean html = args[0].equals("--html");
+                require(html || args[0].equals("--worksheet"));
+                final String editions = read(args[1]);
+                final String items = read(args[2]);
+                final String votes = read(args[3]);
+                System.out.print(html ? html(editions, items, votes) : worksheet(editions, items, votes));
             } else {
                 System.out.print(report(read(args[0]), read(args[1]), read(args[2]), args[3], args[4]));
             }
@@ -81,6 +86,17 @@ final class EditionExportInsights {
             require(bytes.length <= MAX_BYTES);
             return new String(bytes, StandardCharsets.UTF_8);
         }
+    }
+
+    static String html(String editions, String items, String votes) {
+        final Data data = importData(editions, items, votes);
+        final var sources = new StringBuilder();
+        final var quality = new StringBuilder();
+        final var replay = new StringBuilder();
+        sources(sources, data);
+        comparisons(quality, data);
+        EditorialReplay.compare(replay, data);
+        return EditorialReportBuilder.render(data, quality.toString(), sources.toString(), replay.toString());
     }
 
     static String worksheet(String editions, String items, String votes) {
