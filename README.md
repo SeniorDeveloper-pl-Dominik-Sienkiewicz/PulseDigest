@@ -53,7 +53,7 @@ In the era of AI-driven information overload, this tool is my personal solution 
 
 ## How it works
 
-![PulseDigest architecture: sixteen inbound adapters fetching concurrently on virtual threads, a port boundary, synchronous application use cases, a pure-Java domain with no framework, and outbound adapters for Supabase and Resend — with the feedback receiver outside the repository](docs/images/architecture.svg)
+![PulseDigest architecture: sixteen inbound adapters fetching concurrently on virtual threads, a port boundary, synchronous application use cases, domain behavior independent of frameworks, and outbound adapters for Supabase and Resend — with an externally deployed feedback receiver](docs/images/architecture.svg)
 
 The boundaries, rather than the source list. The sources themselves:
 
@@ -83,14 +83,15 @@ are described in **[docs/how-it-works.md](docs/how-it-works.md)**.
 ## Architecture
 
 PulseDigest is one Spring Boot process that GitHub Actions starts twice a week: it fetches,
-writes, sends and exits. Between runs nothing of it is listening; the only component that answers
-anything in the meantime is the feedback receiver, a separate Supabase Edge Function whose source
-is in [`receiver/`](receiver/README.md).
+writes, sends and exits. Reader feedback arrives through a separate Supabase Edge Function whose
+source is in [`receiver/`](receiver/README.md). An independent [watchdog](watchdog/README.md) has its
+own protected Supabase Edge Function and Cron setup, to cover an outage of GitHub scheduling after
+the owner deploys it.
 
 ### What it is made of
 
 Where the data comes from and where it goes: every arrow names the interface it travels over and
-what crosses it.
+what crosses it. Dashed watchdog connections represent the owner-configured deployment.
 
 ```mermaid
 flowchart LR
@@ -105,6 +106,8 @@ flowchart LR
     inbox["Reader's inbox"]
     receiver["Feedback receiver<br/>Supabase Edge Function<br/>(source in receiver/)"]
     pages["GitHub Pages<br/>public archive, Atom feed"]
+    cron["Supabase Cron<br/>10:00 UTC daily, owner setup"]
+    watchdog["Independent watchdog<br/>Supabase Edge Function"]
 
     gha -->|"java -jar app.jar"| app
     ghapi -->|"REST: repos, releases,<br/>advisories, JEP, CNCF"| app
@@ -116,6 +119,9 @@ flowchart LR
     resend -->|"email"| inbox
     inbox -->|"HTTPS GET:<br/>signed vote link"| receiver
     receiver -->|"supabase-js:<br/>insert feedback"| db
+    cron -.->|"pg_net HTTPS POST"| watchdog
+    watchdog -.->|"latest report timestamp"| db
+    watchdog -.->|"REST POST /emails: alert"| resend
     app -->|"--publish-archive:<br/>static site"| pages
 ```
 
@@ -230,6 +236,7 @@ the workflows today. The logos only identify the services.
 | OpenAI | Synthesis (`gpt-4o`, fallback `gpt-4o-mini`); pre-scoring, self-critique and the weekly reader profile (`gpt-4o-mini`); embeddings for semantic clustering (`text-embedding-3-small`); `--discover-sources` on demand | REST `/v1/chat/completions` and `/v1/embeddings`, hand-rolled client ([ADR-0004](docs/adr/0004-hand-rolled-openai-client.md)) | On; self-critique and clustering log only (`enforcing: false`) |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase | Postgres for `reports`, `edition_inputs`, `feedback`, `reader_profile` and `edition_deliveries` | JDBC (`JdbcClient`, HikariCP); Flyway migrations in the `digest` job | On; replaced by no-ops under the `preview` profile, untouched by `--dry-run` |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Edge Functions | The feedback receiver: records 👍/👎/zapisz clicks in `feedback` | HTTPS GET signed with HMAC ([`receiver/`](receiver/README.md)) | Deployed separately; no vote links while `FEEDBACK_RECEIVER_URL` is blank |
+| <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Cron / Edge Functions | Independent check for a recent edition | Authenticated scheduled HTTPS POST, Supabase read, Resend alert ([`watchdog/`](watchdog/README.md)) | Code and owner setup available; requires separate deployment and schedule |
 | <img src="https://cdn.simpleicons.org/resend/000000/ffffff" alt="Resend" height="16"> Resend | The digest, failure and quota alerts, the quarterly `--retrospective`; the workflows' failure and watchdog emails | REST `POST /emails` | On |
 | <img src="https://cdn.simpleicons.org/githubpages/222222/ffffff" alt="GitHub Pages" height="16"> GitHub Pages | Public archive of the editions with an Atom feed | `actions/deploy-pages` in the `archive` job | On, after each scheduled or manual digest that succeeds |
 | <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest minor or major releases of 17 repositories (patches only with a security fix), HIGH and CRITICAL advisories, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
@@ -313,10 +320,19 @@ Three tiers, because what you need depends on how far you want to go:
   neither carries a vote count. CI logs correlate these events by `jobId`. The event contains no URLs
   or source labels, and is emitted when the pipeline reaches source-vote aggregation. A failed read
   stops the edition with a generic error in the job result and failure alert. A zero count alone cannot
-  identify a receiver outage.
+  identify a receiver outage. The receiver separately emits structured request outcomes without
+  exposing link payloads, and its handler tests run in the `Edge Functions` CI job.
+- The independent watchdog checks the latest stored edition from Supabase Cron daily at 10:00 UTC
+  and alerts when it is older than 108h or unreadable. The [owner setup](watchdog/README.md) is
+  required before the source provides live monitoring.
 
 
 ## Build commands
+
+The Java architecture gate permits only Jackson schema annotations as Jackson dependencies in the production domain and
+prevents new non-`Result` CLI entry points beyond six explicitly recorded legacy signatures
+([ADR-0003](docs/adr/0003-jsonb-payload-with-domain-records.md), [ADR-0007](docs/adr/0007-result-type-over-exceptions.md)).
+The Edge Functions have their own Deno checks, described in the receiver and watchdog guides.
 
 ```bash
 ./gradlew clean build      # full build
