@@ -9,14 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * One edition: the editorial lead, the day's top three insights, the scored items and the signals
  * carrying their cross-source assessment.
  *
  * <p>Every {@code withX} copies through the private {@code Builder} below and names only the
- * component it replaces. Until N58 each one restated the full seventeen-argument constructor call,
- * so an eighteenth component meant an eighteen-place edit, and an argument in the wrong position was
+ * component it replaces. Until N58 each one restated the full canonical constructor call,
+ * so adding a component meant changing every wither, and an argument in the wrong position was
  * a silent bug rather than a compile error — several components are {@code List}s and {@code Set}s
  * the compiler will accept in each other's places. Adding a component now touches the record header,
  * the builder and the four-argument convenience constructor's delegation, and nothing else; the last
@@ -64,8 +65,8 @@ public record ReportData(
      *
      * <p>Its {@code this(...)} delegation is the one place besides the builder that still enumerates
      * every component, and it cannot be routed through the builder: {@code this(...)} has to be the
-     * constructor's delegation and takes the components themselves, not an object carrying them. An
-     * eighteenth component therefore needs a default added here too — but the compiler says so,
+     * constructor's delegation and takes the components themselves, not an object carrying them. A
+     * new component therefore needs a default added here too — but the compiler says so,
      * because the arity no longer matches.
      */
     public ReportData(String emailPreview, String editorial, List<String> topInsights, List<DigestItem> items) {
@@ -74,22 +75,22 @@ public record ReportData(
     }
 
     public ReportData withSignals(List<Signal> newSignals) {
-        return toBuilder().signals(newSignals).build();
+        return copy(builder -> builder.signals = newSignals);
     }
 
     /** Copy of this report carrying the Thursday "week in signals" block. */
     public ReportData withWeeklyRecap(WeeklyRecap recap) {
-        return toBuilder().weeklyRecap(recap).build();
+        return copy(builder -> builder.weeklyRecap = recap);
     }
 
     /** Copy of this report carrying the predictive radar's published hit rate. */
     public ReportData withRadarAccuracy(RadarAccuracy accuracy) {
-        return toBuilder().radarAccuracy(accuracy).build();
+        return copy(builder -> builder.radarAccuracy = accuracy);
     }
 
     /** Copy of this report carrying the reader model that shaped it — shown in the footer. */
     public ReportData withReaderProfile(ReaderProfile profile) {
-        return toBuilder().readerProfile(profile).build();
+        return copy(builder -> builder.readerProfile = profile);
     }
 
     /**
@@ -99,7 +100,7 @@ public record ReportData(
      * something the model should be asked to summarise or allowed to reword.
      */
     public ReportData withDependencyReleases(List<DependencyRelease> releases) {
-        return toBuilder().dependencyReleases(releases).build();
+        return copy(builder -> builder.dependencyReleases = releases);
     }
 
     /**
@@ -111,62 +112,62 @@ public record ReportData(
      * grew. A wither cannot drop anything.
      */
     public ReportData withEditorial(String newEditorial) {
-        return toBuilder().editorial(newEditorial).build();
+        return copy(builder -> builder.editorial = newEditorial);
     }
 
     /** Copy of this report with a different item list — what the self-critique returns (N23). */
     public ReportData withItems(List<DigestItem> newItems) {
-        return toBuilder().items(newItems).build();
+        return copy(builder -> builder.items = newItems);
     }
 
     /** Copy of this report carrying the conference deadlines still open (N09). */
     public ReportData withCallsForPapers(List<CallForPapers> calls) {
-        return toBuilder().callsForPapers(calls).build();
+        return copy(builder -> builder.callsForPapers = calls);
     }
 
     /** Copy of this report naming the prompt and model that produced it (N26). */
     public ReportData withProvenance(EditionProvenance editionProvenance) {
-        return toBuilder().provenance(editionProvenance).build();
+        return copy(builder -> builder.provenance = editionProvenance);
     }
 
     /** Copy of this report carrying the deep-fetch metadata used by the post-synthesis quality gate. */
     public ReportData withExtractedArticles(Map<String, ExtractedArticle> articles) {
-        return toBuilder().extractedArticles(articles).build();
+        return copy(builder -> builder.extractedArticles = articles);
     }
 
     /** Copy of this report carrying what it costs to read (N04). */
     public ReportData withReadingBudget(ReadingBudget budget) {
-        return toBuilder().readingBudget(budget).build();
+        return copy(builder -> builder.readingBudget = budget);
     }
 
     /** Copy of this report naming the sources that have gone quiet (N27). */
     public ReportData withSilentSources(List<SourceIntake> sources) {
-        return toBuilder().silentSources(sources).build();
+        return copy(builder -> builder.silentSources = sources);
     }
 
     /** Copy of this report carrying what the reader saved and has not voted on since (N05). */
     public ReportData withSavedBacklog(SavedBacklog backlog) {
-        return toBuilder().savedBacklog(backlog).build();
+        return copy(builder -> builder.savedBacklog = backlog);
     }
 
     /** Copy of this report carrying the end-of-life dates due a line this edition (N08). */
     public ReportData withEolNotices(List<EolNotice> notices) {
-        return toBuilder().eolNotices(notices).build();
+        return copy(builder -> builder.eolNotices = notices);
     }
 
     /** Copy of this report carrying the regulatory deadlines due a line this edition. */
     public ReportData withRegulatoryDeadlines(List<RegulatoryDeadline> deadlines) {
-        return toBuilder().regulatoryDeadlines(deadlines).build();
+        return copy(builder -> builder.regulatoryDeadlines = deadlines);
     }
 
     /** Copy of this report carrying deterministic stack vulnerabilities and patch versions. */
     public ReportData withStackVulnerabilities(List<StackVulnerability> vulnerabilities) {
-        return toBuilder().stackVulnerabilities(vulnerabilities).build();
+        return copy(builder -> builder.stackVulnerabilities = vulnerabilities);
     }
 
     /** Copy of this report carrying the 🔴 hit rate the reader's own votes produced (N12). */
     public ReportData withCalibration(Calibration newCalibration) {
-        return toBuilder().calibration(newCalibration).build();
+        return copy(builder -> builder.calibration = newCalibration);
     }
 
     /**
@@ -176,7 +177,7 @@ public record ReportData(
      * the model wrote, and its link is the only field that still says which advisory it was.
      */
     public ReportData withStackAffectingUrls(Set<String> urls) {
-        return toBuilder().stackAffectingUrls(urls).build();
+        return copy(builder -> builder.stackAffectingUrls = urls);
     }
 
     /**
@@ -196,7 +197,7 @@ public record ReportData(
                         i.score(), i.engagementScore(), i.summary(), i.whyItMatters(), i.topicKey(),
                         i.signal(), i.action(), i.contentVerified()))
                 .toList();
-        return toBuilder().items(cleaned).build();
+        return copy(builder -> builder.items = cleaned);
     }
 
     /**
@@ -213,7 +214,7 @@ public record ReportData(
                 .map(item -> rejoin(item, inputMeta))
                 .filter(Objects::nonNull)
                 .toList();
-        return toBuilder().items(rejoined).build();
+        return copy(builder -> builder.items = rejoined);
     }
 
     private static DigestItem rejoin(DigestItem item, Map<String, PromptItemMeta> inputMeta) {
@@ -230,23 +231,22 @@ public record ReportData(
                 item.signal(), item.action(), item.contentVerified());
     }
 
-    private Builder toBuilder() {
-        return new Builder(this);
+    private ReportData copy(Consumer<Builder> update) {
+        final Builder builder = new Builder(this);
+        update.accept(builder);
+        return builder.build();
     }
 
     /**
      * Mutable intermediate for the withers: the only place that still spells out the canonical
-     * constructor's seventeen arguments in order.
+     * constructor's arguments in order.
      *
      * <p>{@code build()} goes through that constructor rather than assigning the record's fields, so
      * the compact constructor's {@code List.copyOf} and null-to-empty normalisation runs on every
      * copy and no mutable collection reaches a component. The class is private and so is
-     * {@code toBuilder()}: the record's public API is seventeen components and the withers, and a
-     * mutable intermediate never escapes to a caller.
-     *
-     * <p>Setters exist for the components a wither replaces. {@code emailPreview} and
-     * {@code topInsights} come from the synthesis response and are never rewritten afterwards, so
-     * they are copied but have no setter — a wither for either one adds its setter here.
+     * {@code copy()}: the mutable intermediate never escapes to a caller. A new component needs
+     * one field, one copy assignment and a constructor argument here; its wither names the field
+     * directly without defining an additional setter.
      */
     private static final class Builder {
 
@@ -301,94 +301,5 @@ public record ReportData(
                     regulatoryDeadlines, stackVulnerabilities, provenance, extractedArticles);
         }
 
-        private Builder editorial(String value) {
-            this.editorial = value;
-            return this;
-        }
-
-        private Builder items(List<DigestItem> value) {
-            this.items = value;
-            return this;
-        }
-
-        private Builder signals(List<Signal> value) {
-            this.signals = value;
-            return this;
-        }
-
-        private Builder weeklyRecap(WeeklyRecap value) {
-            this.weeklyRecap = value;
-            return this;
-        }
-
-        private Builder radarAccuracy(RadarAccuracy value) {
-            this.radarAccuracy = value;
-            return this;
-        }
-
-        private Builder readerProfile(ReaderProfile value) {
-            this.readerProfile = value;
-            return this;
-        }
-
-        private Builder dependencyReleases(List<DependencyRelease> value) {
-            this.dependencyReleases = value;
-            return this;
-        }
-
-        private Builder stackAffectingUrls(Set<String> value) {
-            this.stackAffectingUrls = value;
-            return this;
-        }
-
-        private Builder calibration(Calibration value) {
-            this.calibration = value;
-            return this;
-        }
-
-        private Builder eolNotices(List<EolNotice> value) {
-            this.eolNotices = value;
-            return this;
-        }
-
-        private Builder savedBacklog(SavedBacklog value) {
-            this.savedBacklog = value;
-            return this;
-        }
-
-        private Builder silentSources(List<SourceIntake> value) {
-            this.silentSources = value;
-            return this;
-        }
-
-        private Builder readingBudget(ReadingBudget value) {
-            this.readingBudget = value;
-            return this;
-        }
-
-        private Builder callsForPapers(List<CallForPapers> value) {
-            this.callsForPapers = value;
-            return this;
-        }
-
-        private Builder regulatoryDeadlines(List<RegulatoryDeadline> value) {
-            this.regulatoryDeadlines = value;
-            return this;
-        }
-
-        private Builder stackVulnerabilities(List<StackVulnerability> value) {
-            this.stackVulnerabilities = value;
-            return this;
-        }
-
-        private Builder provenance(EditionProvenance value) {
-            this.provenance = value;
-            return this;
-        }
-
-        private Builder extractedArticles(Map<String, ExtractedArticle> value) {
-            this.extractedArticles = value;
-            return this;
-        }
     }
 }

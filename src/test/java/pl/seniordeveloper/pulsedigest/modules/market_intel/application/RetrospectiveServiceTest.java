@@ -3,6 +3,7 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import pl.seniordeveloper.pulsedigest.domain.TestHistory;
 
 import org.junit.jupiter.api.Test;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.RetrospectivePolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
@@ -27,10 +28,8 @@ class RetrospectiveServiceTest {
 
     @Test
     void anEmptyWindowReportsItselfEmptyRatherThanPretending() {
-        Retrospective retrospective = service(List.of(), Set.of()).assemble(TODAY);
-
-        assertThat(retrospective.isEmpty()).isTrue();
-        assertThat(retrospective.scoreboard().graded()).isZero();
+        assertThat(service(List.of(), Set.of()).assemble(TODAY).getError())
+                .isEqualTo(new MarketIntelError.RetrospectiveEmpty(TODAY.minusDays(90), TODAY));
     }
 
     @Test
@@ -38,7 +37,7 @@ class RetrospectiveServiceTest {
         Retrospective retrospective = service(List.of(
                 edition(70, critical("Loom", "https://example.com/loom")),
                 edition(60, critical("Loom", "https://example.com/loom"))),
-                Set.of()).assemble(TODAY);
+                Set.of()).assemble(TODAY).getValue();
 
         assertThat(retrospective.editions()).isEqualTo(2);
         assertThat(retrospective.scoreboard().graded()).isEqualTo(2);
@@ -50,7 +49,7 @@ class RetrospectiveServiceTest {
                 edition(70, critical("Loom", "https://example.com/loom")),
                 edition(60, critical("Loom", "https://example.com/loom")),
                 edition(50, critical("One-off", "https://example.com/once"))),
-                Set.of()).assemble(TODAY);
+                Set.of()).assemble(TODAY).getValue();
 
         assertThat(retrospective.persistent())
                 .as("a story seen once is not persistence")
@@ -61,7 +60,7 @@ class RetrospectiveServiceTest {
     void whatTheReaderEndorsedIsReadFromVotesAndNotRejudged() {
         Retrospective retrospective = service(
                 List.of(edition(70, critical("Liked", "https://example.com/liked"))),
-                Set.of("https://example.com/liked")).assemble(TODAY);
+                Set.of("https://example.com/liked")).assemble(TODAY).getValue();
 
         assertThat(retrospective.endorsed()).extracting(DigestItem::url)
                 .containsExactly("https://example.com/liked");

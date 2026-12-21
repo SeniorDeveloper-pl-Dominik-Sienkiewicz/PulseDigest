@@ -197,6 +197,8 @@ public class PreviewConfig {
 
             @Override
             public Map<String, Integer> netVotesBySource(int lookbackDays) {
+                log.atInfo().addKeyValue("status", "NO_DATA").addKeyValue("reason", "PREVIEW")
+                        .log("Feedback health");
                 return Map.of();
             }
 

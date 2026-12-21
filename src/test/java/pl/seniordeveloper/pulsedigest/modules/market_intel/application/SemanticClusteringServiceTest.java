@@ -78,6 +78,26 @@ class SemanticClusteringServiceTest {
     }
 
     @Test
+    void exactlyFourItemsCanMergeWhileFiveAreRejectedAtTheDefaultCap() {
+        List<DigestItem> four = service(true, List.of(LOOM_A, LOOM_A, LOOM_A, LOOM_A)).cluster(items(4));
+        assertThat(four).extracting(DigestItem::topicKey).containsOnly("cluster:https://example.com/0");
+
+        List<DigestItem> five = service(true, List.of(LOOM_A, LOOM_A, LOOM_A, LOOM_A, LOOM_A)).cluster(items(5));
+        assertThat(five).extracting(DigestItem::topicKey).containsOnlyNulls();
+    }
+
+    @Test
+    void defaultThresholdSeparatesSimilaritiesImmediatelyAroundIt() {
+        float[] slightlyAbove = {0.861f, 0.5086f, 0};
+        float[] slightlyBelow = {0.859f, 0.512f, 0};
+
+        assertThat(service(true, List.of(LOOM_A, slightlyAbove)).cluster(items(2)))
+                .extracting(DigestItem::topicKey).containsOnly("cluster:https://example.com/0");
+        assertThat(service(true, List.of(LOOM_A, slightlyBelow)).cluster(items(2)))
+                .extracting(DigestItem::topicKey).containsOnlyNulls();
+    }
+
+    @Test
     void aFailedEmbeddingCallLeavesTheEditionAlone() {
         // Clustering on partial information merges the wrong things, which is the one outcome worse
         // than not clustering at all.

@@ -3,6 +3,7 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import pl.seniordeveloper.pulsedigest.testing.TestModels;
 
 import org.junit.jupiter.api.Test;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.application.policy.ScoringPolicy;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Signal;
@@ -41,7 +42,7 @@ class ReplayServiceTest {
                 history.edition("job-1")).thenReturn(Optional.of(TestModels.pastEdition(Instant.now(), List.of(signal(
                         item, SignalRank.MODERATE, 80)))));
 
-        ReplayService.ReplayReport report = service.replay("job-1").orElseThrow();
+        ReplayService.ReplayReport report = service.replay("job-1").getValue();
 
         assertThat(report.itemsReplayed()).isEqualTo(1);
         assertThat(report.isIdentical())
@@ -61,7 +62,7 @@ class ReplayServiceTest {
                 history.edition("job-2")).thenReturn(Optional.of(TestModels.pastEdition(Instant.now(), List.of(signal(
                         item, SignalRank.CRITICAL, 140)))));
 
-        ReplayService.ReplayReport report = service.replay("job-2").orElseThrow();
+        ReplayService.ReplayReport report = service.replay("job-2").getValue();
 
         assertThat(report.isIdentical()).isFalse();
         assertThat(report.changes()).singleElement().satisfies(change -> {
@@ -77,7 +78,7 @@ class ReplayServiceTest {
     void anUnknownJobIdReplaysNothingRatherThanAnEmptyReport() {
         when(history.edition("nope")).thenReturn(Optional.empty());
 
-        assertThat(service.replay("nope")).isEmpty();
+        assertThat(service.replay("nope").getError()).isEqualTo(new MarketIntelError.ReplayEditionMissing("nope"));
     }
 
     @Test
@@ -111,7 +112,7 @@ class ReplayServiceTest {
                 synthesis.synthesize(any())).thenReturn(new pl.seniordeveloper
                         .pulsedigest.modules.market_intel.domain.model.ReportData("p", "e", List.of(), List.of(shipped, fresh)));
 
-        ReplayService.PromptReplayReport report = service.replayPrompt("job-9").orElseThrow();
+        ReplayService.PromptReplayReport report = service.replayPrompt("job-9").getValue();
 
         assertThat(report.isIdentical()).isFalse();
         assertThat(report.kept()).isEqualTo(1);
@@ -125,11 +126,23 @@ class ReplayServiceTest {
     void anEditionWithoutAStoredInputCannotBePromptReplayedAndCostsNothing() {
         when(inputs.load("job-old")).thenReturn(Optional.empty());
 
-        assertThat(service.replayPrompt("job-old")).isEmpty();
+        assertThat(service.replayPrompt("job-old").getError()).isEqualTo(new MarketIntelError.PromptReplayInputMissing("job-old"));
         verify(synthesis, never())
                 .synthesize(any());
         verify(estimates, never())
                 .estimate(any());
+    }
+
+    @Test
+    void anArchivedInputWithoutItsEditionCannotBeReplayedAndCostsNothing() {
+        when(inputs.load("missing")).thenReturn(Optional.of(org.instancio.Instancio.create(
+                pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ResearchResult.class)));
+        when(history.edition("missing")).thenReturn(Optional.empty());
+
+        assertThat(service.replayPrompt("missing").getError())
+                .isEqualTo(new MarketIntelError.PromptReplayEditionMissing("missing"));
+        verify(synthesis, never()).synthesize(any());
+        verify(estimates, never()).estimate(any());
     }
 
     private static DigestItem item(String url, String title, String source) {

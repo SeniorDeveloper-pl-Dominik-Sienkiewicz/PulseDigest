@@ -1,0 +1,6 @@
+date	config	outcome	merge_correct	merge_wrong	merge_uncertain	cut_correct	cut_wrong	cut_uncertain	quality_input	quality_kept	active	attempted	sections	merge_rejected	merge_missed	cut_rejected	cut_missed
+2026-01-05	fixture-v1	delivered	3	1	1	2	0	0	10	8	5	6	4	1	2	0	1
+2026-01-08	fixture-v1	failed	NA	NA	NA	NA	NA	NA	NA	NA	2	6	2	NA	NA	NA	NA
+2026-01-12	fixture-v1	delivered	0	0	0	1	1	1	8	8	6	6	5	0	1	1	0
+2026-01-15	fixture-v1	delivered	NA	NA	NA	2	0	0	10	9	5	6	4	NA	NA	0	1
+2026-01-19	fixture-v2	delivered	1	0	0	NA	NA	NA	10	10	6	6	6	0	0	NA	NA

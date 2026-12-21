@@ -33,3 +33,11 @@ field, and every edition already stored keeps the old name. That is why:
 
 There is no schema migration for the payload, because there is no schema. The compatibility
 obligation moved from the database into the records, and it is only met because tests check it.
+
+## Domain dependency boundary (2026-12-20)
+
+The schema annotations under `com.fasterxml.jackson.annotation` are allowed on domain records. They
+are compatibility metadata, and the domain never invokes Jackson processing APIs (including the
+`com.fasterxml.jackson.databind` and `tools.jackson` families). The production-domain ArchUnit rule
+rejects those runtime dependencies; serialization tests may use them. This preserves the record-based
+format and its historical compatibility obligations without coupling domain behavior to a serializer.

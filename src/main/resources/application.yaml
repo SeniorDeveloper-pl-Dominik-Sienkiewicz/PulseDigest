@@ -291,7 +291,7 @@ report:
   # Domyślnie WŁĄCZONE, ale NIE egzekwujące: nadmierne scalanie jest gorsze niż duplikacja. Duplikat
   # kosztuje czytelnika jedną linię; błędne scalenie FABRYKUJE potwierdzenie, a od F2 potwierdzenie
   # jest jedyną drogą do 🔴 — czyli robi krytyczny trend z dwóch niepowiązanych artykułów.
-  # Próg stroi się na zapisanych wydaniach (`--replay`), czytając log `semantic-clustering would-merge`.
+  # Propozycje scaleń ocenia się w logu `semantic-clustering would-merge` (docs/calibration.md).
   # Jedno wywołanie embeddingów na wydanie, nie na item: endpoint przyjmuje tablicę.
   semantic-clustering:
     enabled: true

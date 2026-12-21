@@ -5,7 +5,7 @@
   <desc id="desc">Three layers — infrastructure adapters, application use cases, and a pure domain —
     with the port boundary between them. Sixteen inbound adapters fetch concurrently on virtual
     threads; the pipeline itself runs synchronously; outbound adapters persist the edition and send
-    the mail. The feedback receiver sits outside the repository.</desc>
+    the mail. The feedback receiver is deployed separately.</desc>
 
   <style>
     .layer      { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; rx: 10; }
@@ -99,7 +99,7 @@
   <text class="t-sm" x="512" y="504">HTML + text/plain</text>
   <rect class="box-ext" x="672" y="466" width="180" height="52"/>
   <text class="t" x="684" y="487">Feedback receiver</text>
-  <text class="t-sm" x="684" y="504">outside this repository</text>
+  <text class="t-sm" x="684" y="504">separate deployment</text>
 
   <!-- flows -->
   <path class="flow" d="M242,118 H322"/>

@@ -110,11 +110,14 @@ public class GenerateMarketReportProcessor {
     private final StackSecurityRadarService stackSecurityRadarService;
     private final EditionQualityGateService editionQualityGateService;
 
-    // Guarded reads of the feedback store: "ask the policy, then read, else nothing", four times
-    // over. Disabled yields an empty answer rather than a null, so no caller downstream needs to
-    // know the policy exists — and process() carries four fewer branches than it used to.
+    // Disabled feedback yields empty answers, so callers downstream remain independent of the policy.
     private Map<String, Integer> netVotesBySource() {
-        return feedbackNudgePolicy.enabled() ? feedbackPort.netVotesBySource(feedbackNudgePolicy.lookbackDays()) : Map.of();
+        if (!feedbackNudgePolicy.enabled()) {
+            log.atInfo().addKeyValue("status", "NO_DATA").addKeyValue("reason", "DISABLED")
+                    .log("Feedback health");
+            return Map.of();
+        }
+        return feedbackPort.netVotesBySource(feedbackNudgePolicy.lookbackDays());
     }
 
     private Map<String, Integer> netVotesByCategory() {
@@ -152,6 +155,7 @@ public class GenerateMarketReportProcessor {
         }
 
         ResearchResult research = null;
+        boolean readingSourceVotes = false;
         try {
             research = researchService.fetchAndFilter();
             log.info("[{}] Research completed: {}", jobId, research.summary());
@@ -203,7 +207,9 @@ public class GenerateMarketReportProcessor {
                 return;
             }
 
+            readingSourceVotes = true;
             Map<String, Integer> netVotesBySource = netVotesBySource();
+            readingSourceVotes = false;
             Map<String, Integer> netVotesByCategory = netVotesByCategory();
 
             // Re-distil the reader model BEFORE synthesis, so this run's prompt already carries it.
@@ -324,6 +330,17 @@ public class GenerateMarketReportProcessor {
             log.info("[{}] Email delivered via {}: {}", jobId, receipt.provider(), receipt.responseBody());
 
         } catch (Exception e) {
+            if (readingSourceVotes) {
+                // Database exception text may contain connection or query details.
+                log.atError().addKeyValue("status", "ERROR")
+                        .addKeyValue("lookbackDays", feedbackNudgePolicy.lookbackDays())
+                        .addKeyValue("errorType", e.getClass().getSimpleName())
+                        .log("Feedback health");
+                String reason = "Feedback vote read failed";
+                jobTracker.track(job.error(reason));
+                sendFailureNotification(jobId, edition, research, null, reason);
+                return;
+            }
             log.error("[{}] Error during report generation: {}", jobId, e.getMessage(), e);
             if (job.status() == ReportJobStatus.DELIVERING) {
                 // The email channel itself failed — the report is already persisted. Don't attempt to

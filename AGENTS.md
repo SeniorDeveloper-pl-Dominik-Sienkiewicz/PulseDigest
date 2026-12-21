@@ -47,7 +47,7 @@ Every business module lives under `src/main/java/.../modules/{context}/` and fol
 ```
 modules/{context}/
 │
-├── domain/                              # Pure Java — NO Spring annotations allowed here
+├── domain/                              # Framework-free behavior; Jackson schema annotations only
 │   ├── model/                           # Domain models and Value Objects (use records for VOs)
 │   └── port/
 │       └── out/                         # Output port interfaces (implemented in infrastructure)
@@ -121,11 +121,12 @@ return switch (service.handle(command)) {
 };
 ```
 
-The ArchUnit gate (`useCaseHandlersReturnResult`) checks only `handle` on a `*Service` in
-`application.command` or `application.query`, so the rule above is wider than its gate. Not yet
-compliant: `ReplayService` (`Optional`), `DryRunService.render`, `ArchivePublishService.publish`,
-`RetrospectiveService.assemble`, `SourceDiscoveryService.discover`, and the catch-all match in
-`DigestRunner.exitCode`.
+`useCaseHandlersReturnResult` governs command/query `*Service.handle` methods.
+`digestRunnerUseCasesReturnResult` checks the real CLI dispatch boundary. All seven entry points
+must return `Result`; the two existing void replay logging helpers are diagnostics rather than use-case
+entry points. The runner routes failures through an exhaustive switch over `MarketIntelError`.
+Empty source discovery is a success, while missing replay data, dry-run failure, an empty archive
+and an empty retrospective are typed failures.
 
 Genuinely exceptional conditions (a dead socket, an exhausted quota) throw unchecked exceptions
 defined in `infrastructure/`; `GenerateMarketReportProcessor` is the one boundary that maps them to
@@ -168,7 +169,7 @@ Rules:
 ## Domain Model Rules
 
 - **Value Objects** are always `record`s.
-- **No Spring annotations in `domain/`** — zero framework coupling.
+- **No Spring or Jakarta annotations in `domain/`** — only Jackson schema annotations may supply serialization metadata.
 - Port interfaces in `domain/port/out/` — implementations live in `infrastructure/adapter/out/`.
 
 ---
@@ -209,7 +210,7 @@ Assertions use AssertJ only.
 
 ### Architecture Tests (ArchUnit)
 
-`ArchitectureRulesTest` enforces six rules:
+`ArchitectureRulesTest` enforces eight rules:
 
 1. `domain/` is free of Spring.
 2. `domain/` does not depend on the outer layers.
@@ -217,6 +218,9 @@ Assertions use AssertJ only.
 4. `application/` does not depend on infrastructure configuration.
 5. The reactive stack is not used.
 6. Use-case `handle` methods return `Result`.
+7. Domain may depend on Jackson schema annotations (`com.fasterxml.jackson.annotation`) only,
+   never Jackson runtime APIs. This gate checks production code, so serialization tests can use mappers.
+8. The `DigestRunner` dispatch boundary returns `Result`, excluding only the two replay diagnostics.
 
 A rule whose selector stops matching must fail ("failed to check any classes"), not pass vacuously.
 Trust any new test or gate only after it has been seen failing on purpose.
@@ -229,6 +233,7 @@ Trust any new test or gate only after it has been seen failing on purpose.
 | JaCoCo             | Coverage (80% minimum)   | `./gradlew check`          |
 | ArchUnit           | Architecture enforcement | runs with `./gradlew test` |
 | PIT                | Mutation testing, informational, never a gate | `./gradlew pitest` |
+| Weakened tests     | Tests a PR removes, changes or disables; warns | `test-weakening.yml` in CI |
 
 **Checkstyle limits:**
 
@@ -309,6 +314,9 @@ Aplikacja używa tej samej Supabase bazy lokalnie i w GitHub Actions — to gwar
 1. Skopiuj `.env.example` do `.env` i uzupełnij wszystkie zmienne (klucze API + Supabase).
 2. `./gradlew bootRun` — `spring-dotenv` automatycznie ładuje `.env` przy starcie.
 3. `.env` jest w `.gitignore` — nigdy nie commituj.
+
+Zamiast `.env` można trzymać klucze w Proton Pass: `./run.sh --pass` czyta odnośniki `pass://`
+z `.env.pass` (plik w repozytorium, bez wartości). Nigdy nie wpisuj do niego wartości.
 
 W GitHub Actions te same zmienne są wstrzykiwane jako `secrets` w workflow `digest.yml`.
 

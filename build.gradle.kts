@@ -46,8 +46,9 @@ tasks.withType<Test> {
         // skipped by editing exactly the file it guards is not a gate.
         "docs/configuration.md",
         // FeedbackReceiverContractTest reads both, to hold the Java and Deno halves of the HMAC
-        // agreement to one vector. CI has no Deno, so this is the only thing that catches drift.
+        // agreement to one vector, alongside the receiver's separate Deno CI job.
         "receiver/index.ts",
+        "receiver/handler.ts",
         "receiver/index_test.ts",
     ).withPropertyName("goldenFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     // A file collection rather than `inputs.dir()`, and the difference is not cosmetic: `inputs.dir()`
@@ -79,10 +80,10 @@ repositories {
 val archunitVersion = "1.5.1"
 val instancioVersion = "6.2.2"
 val testcontainersVersion = "1.21.4"
-val flywayVersion = "13.13.0"
-val wiremockVersion = "3.13.2"
+val flywayVersion = "13.14.0"
+val wiremockVersion = "3.13.3"
 val dotenvVersion = "5.1.0"
-val jsoupVersion = "1.19.1"
+val jsoupVersion = "1.24.1"
 
 // Classpath for the flywayMigrate task only — the Flyway engine, its Postgres module and the driver.
 // Kept off the app's runtime classpath on purpose: the app assumes the schema exists; migrating it is
@@ -404,7 +405,7 @@ tasks.bootJar {
 val pitest: Configuration by configurations.creating
 
 dependencies {
-    pitest("org.pitest:pitest-command-line:1.30.2")
+    pitest("org.pitest:pitest-command-line:1.31.0")
     pitest("org.pitest:pitest-junit5-plugin:1.2.3")
 }
 

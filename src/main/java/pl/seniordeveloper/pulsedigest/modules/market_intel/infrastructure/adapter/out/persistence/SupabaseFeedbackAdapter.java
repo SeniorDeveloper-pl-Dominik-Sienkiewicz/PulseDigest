@@ -10,10 +10,10 @@ import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.port.out.Feedb
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Reads reader feedback from the {@code feedback} table (written by an external receiver from the
@@ -59,9 +59,10 @@ public class SupabaseFeedbackAdapter implements FeedbackPort {
     // `CASE vote WHEN 'UP' THEN 1 ELSE -1 END` quietly turned every value that was not 'UP' into a
     // down-vote, so the day a third action shipped a bookmark would have become a penalty.
     private static final String NET_VOTES_SQL = """
-            SELECT source, SUM(CASE vote WHEN 'UP' THEN 1 WHEN 'DOWN' THEN -1 ELSE 0 END) AS net_votes
+            SELECT source, SUM(CASE vote WHEN 'UP' THEN 1 WHEN 'DOWN' THEN -1 ELSE 0 END) AS net_votes,
+                   COUNT(*) FILTER (WHERE vote IN ('UP', 'DOWN')) AS vote_count
             FROM feedback
-            WHERE created_at >= ? AND source IS NOT NULL
+            WHERE created_at >= ?
             GROUP BY source
             """;
 
@@ -137,15 +138,26 @@ public class SupabaseFeedbackAdapter implements FeedbackPort {
     @Override
     public Map<String, Integer> netVotesBySource(int lookbackDays) {
         OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusDays(lookbackDays);
-        Map<String, Integer> netVotes = jdbcClient.sql(NET_VOTES_SQL)
+        List<SourceVotes> rows = jdbcClient.sql(NET_VOTES_SQL)
                 .param(cutoff)
-                .query((rs, rowNum) -> Map.entry(rs.getString("source"), rs.getInt("net_votes")))
-                .list()
-                .stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        if (!netVotes.isEmpty()) {
-            log.info("Feedback: net votes by source (last {}d): {}", lookbackDays, netVotes);
+                .query((rs, rowNum) -> new SourceVotes(rs.getString("source"), rs.getInt("net_votes"),
+                        rs.getLong("vote_count")))
+                .list();
+        Map<String, Integer> netVotes = new HashMap<>();
+        long voteCount = 0;
+        for (SourceVotes row : rows) {
+            voteCount += row.voteCount();
+            if (row.source() != null) {
+                netVotes.put(row.source(), row.netVotes());
+            }
         }
+        log.atInfo().addKeyValue("status", "READ")
+                .addKeyValue("lookbackDays", lookbackDays)
+                .addKeyValue("voteCount", voteCount)
+                .log("Feedback health");
         return netVotes;
+    }
+
+    private record SourceVotes(String source, int netVotes, long voteCount) {
     }
 }

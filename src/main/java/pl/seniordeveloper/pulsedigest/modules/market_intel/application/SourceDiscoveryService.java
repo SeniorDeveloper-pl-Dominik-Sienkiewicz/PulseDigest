@@ -3,6 +3,8 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.application;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import pl.seniordeveloper.pulsedigest.modules.market_intel.application.error.MarketIntelError;
+import pl.seniordeveloper.pulsedigest.shared.result.Result;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.PastEdition;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Signal;
@@ -37,17 +39,17 @@ public class SourceDiscoveryService {
     private final SourceDiscoveryPort sourceDiscoveryPort;
     private final SourceYieldService sourceYieldService;
 
-    public List<SourceProposal> discover(int lookbackDays) {
+    public Result<List<SourceProposal>, MarketIntelError> discover(int lookbackDays) {
         List<PastEdition> editions = reportHistoryPort.recentEditions(lookbackDays);
         if (editions.isEmpty()) {
             log.warn("source-discovery window={}d has no stored editions — nothing to argue from",
                     lookbackDays);
-            return List.of();
+            return Result.success(List.of());
         }
         List<DigestItem> evidence = bestItems(editions);
         if (evidence.isEmpty()) {
             log.warn("source-discovery found no high-ranked items to reason from");
-            return List.of();
+            return Result.success(List.of());
         }
 
         List<SourceProposal> proposals = sourceDiscoveryPort.propose(evidence).stream()
@@ -66,7 +68,7 @@ public class SourceDiscoveryService {
             log.info("source-discovery proposed nothing — the published record does not argue for a "
                     + "source that is missing");
         }
-        return proposals;
+        return Result.success(proposals);
     }
 
     /** The items that earned their place, newest first — the only ones worth arguing from. */

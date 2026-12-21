@@ -14,13 +14,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * F6, the half this repository can actually check: the receiver's source is here now, and the two
  * sides of its one cryptographic agreement are pinned to the same vector.
  *
- * <p>{@code receiver/index.ts} verifies an HMAC that {@code FeedbackLinkBuilder} produces. Two
+ * <p>{@code receiver/handler.ts} verifies an HMAC that {@code FeedbackLinkBuilder} produces. Two
  * languages, two crypto libraries, one agreement — over the canonical message, the digest's
- * URL-safe-unpadded Base64 encoding, and the lowercase vote that goes into the signature. Nothing in
- * a Java build can execute the Deno side, and adding a second toolchain to CI to run two assertions
- * would cost more than it returns. So this test does the next best thing and the thing that actually
- * fails on drift: it computes the vector with the production signer, and asserts that the receiver's
- * test file contains that same vector verbatim. Editing either side alone turns this red.
+ * URL-safe-unpadded Base64 encoding, and the lowercase vote that goes into the signature.
+ * The Java build computes the vector with the production signer and asserts that the receiver's
+ * Deno test contains that same vector verbatim. The receiver job in CI also executes its production
+ * handler against the vector. Editing either side alone turns a gate red.
  *
  * <p>What this does not prove is that the deployed function is this file — only the author's deploy
  * can make that true, and {@code receiver/README.md} says so in the first paragraph. Before today
@@ -61,27 +60,11 @@ class FeedbackReceiverContractTest {
     void theCanonicalMessageIsTheOneTheReceiverReconstructs() {
         assertThat(CANONICAL.split("\\|"))
                 .containsExactly("https://example.com/item", "up", "GitHub", "Java/JVM", "2026-10-19");
-        assertThat(read(repositoryRoot().resolve(Path.of("receiver", "index.ts"))))
+        assertThat(read(repositoryRoot().resolve(Path.of("receiver", "handler.ts"))))
                 .as("the receiver must join the same five fields, in the same order, with the same "
                         + "separator, and must lowercase the vote before signing")
-                .contains("[itemUrl, rawVote.toLowerCase(), source, category, edition].join(\"|\")");
-    }
-
-    /**
-     * The receiver is a public endpoint deployed with {@code --no-verify-jwt}; the HMAC is its only
-     * authentication. A missing {@code FEEDBACK_SIGNING_SECRET} must therefore refuse every vote, not
-     * skip verification. Deno cannot run in this build, so the guard is pinned in the source.
-     */
-    @Test
-    void theReceiverRefusesEveryVoteWhenTheSigningSecretIsMissing() {
-        String receiver = read(repositoryRoot().resolve(Path.of("receiver", "index.ts")));
-
-        assertThat(receiver)
-                .as("an unset secret must fail closed with a 503 before any parameter is read")
-                .contains("if (!signingSecret) {\n    console.error(")
-                .contains("return page(503, ")
-                .as("verification must not be conditional on the secret being set")
-                .doesNotContain("if (signingSecret) {");
+                .containsPattern("\\[\\s*itemUrl,\\s*rawVote\\.toLowerCase\\(\\),\\s*source,\\s*category,"
+                        + "\\s*edition,?\\s*\\]\\.join\\(\"\\|\"\\)");
     }
 
     private static String read(Path file) {

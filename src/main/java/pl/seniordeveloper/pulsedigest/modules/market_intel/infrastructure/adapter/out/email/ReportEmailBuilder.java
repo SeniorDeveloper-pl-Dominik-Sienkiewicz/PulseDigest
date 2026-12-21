@@ -2,7 +2,6 @@ package pl.seniordeveloper.pulsedigest.modules.market_intel.infrastructure.adapt
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.ApiAccounts;
 import lombok.extern.slf4j.Slf4j;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.DigestItem;
 import pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.RadarAccuracy;
@@ -22,7 +21,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 
 import static pl.seniordeveloper.pulsedigest.modules.market_intel.infrastructure.adapter.out.email.EmailFormatting.escapeHtml;
 import static pl.seniordeveloper.pulsedigest.modules.market_intel.infrastructure.adapter.out.email.EmailFormatting.safeHref;
@@ -34,8 +32,6 @@ public class ReportEmailBuilder {
 
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.of("pl", "PL"));
-
-    private static final int SUBJECT_PREVIEW_BUDGET = 70;
 
     /**
      * Dark-mode handling (N15).
@@ -79,73 +75,14 @@ public class ReportEmailBuilder {
             + "}</style>";
 
     private static final String CLOSE_DIV = "</div>";
-    private static final String CLOSE_LIST_DIV = "</ul></div>";
-    private static final String CLOSE_LI = "</li>";
     private static final String MIDDOT = " &middot; ";
 
     private final FeedbackProperties feedbackProperties;
     private final ThinWeekProperties thinWeekProperties;
     private final SectionsPolicy sectionsPolicy;
 
-    /**
-     * Subject line for one edition. The reader should be able to decide "now or tonight?" from the
-     * inbox list alone, so the subject leads with a marker earned by the report's own signals and
-     * then reuses {@code email_preview} — text the model already writes for the preheader.
-     *
-     * <p>Every rule here is deterministic: no model call, no clickbait, and the same report always
-     * yields the same subject. A {@code null} report, or one whose preview is blank, degrades to the
-     * plain dated subject rather than shipping an empty marker line.
-     */
     public String buildSubject(ReportData report) {
-        String today = LocalDate.now(ZoneOffset.UTC).format(DATE_FMT);
-        if (isThinWeek(report)) {
-            return "📡 PulseDigest — cicho w tym tygodniu · " + today;
-        }
-        if (report == null || report.emailPreview() == null || report.emailPreview().isBlank()) {
-            return "📡 PulseDigest " + today;
-        }
-        return subjectMarker(report) + " " + truncateOnWordBoundary(report.emailPreview().strip())
-                + " · " + today;
-    }
-
-    private static String subjectMarker(ReportData report) {
-        List<Signal> signals = report.signals() != null ? report.signals() : List.of();
-        if (signals.stream().anyMatch(Signal::isCriticalTrend)) {
-            return "🔴";
-        }
-        List<DigestItem> items = report.items() != null ? report.items() : List.of();
-        if (items.stream().anyMatch(i -> i.score() >= DigestLayout.MUST_KNOW_THRESHOLD)) {
-            return "⚡";
-        }
-        return "📡";
-    }
-
-    // Gmail and Apple Mail cut the subject around 70–80 chars; cutting mid-word reads as a bug, so
-    // we back off to the last space before the budget and mark the elision.
-    private static String truncateOnWordBoundary(String preview) {
-        if (preview.length() <= SUBJECT_PREVIEW_BUDGET) {
-            return preview;
-        }
-        String clipped = preview.substring(0, SUBJECT_PREVIEW_BUDGET);
-        int lastSpace = clipped.lastIndexOf(' ');
-        if (lastSpace > 0) {
-            clipped = clipped.substring(0, lastSpace);
-        }
-        return stripTrailingSeparators(clipped) + "…";
-    }
-
-    // A `$`-anchored regex is retried from every index, so trimming the tail with one costs O(n²)
-    // on a separator-heavy string. Walking backwards once says the same thing in linear time.
-    private static String stripTrailingSeparators(String text) {
-        int end = text.length();
-        while (end > 0 && isSubjectSeparator(text.charAt(end - 1))) {
-            end--;
-        }
-        return text.substring(0, end);
-    }
-
-    private static boolean isSubjectSeparator(char character) {
-        return Character.isWhitespace(character) || character == ',' || character == ';' || character == '·';
+        return DigestSubjectBuilder.buildSubject(report, isThinWeek(report), LocalDate.now(ZoneOffset.UTC).format(DATE_FMT));
     }
 
     public String buildHtml(ReportData report, ResearchResult research) {
@@ -190,12 +127,13 @@ public class ReportEmailBuilder {
                 + "border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)\">"
                 + buildHeader(today)
                 + on(DigestSections.READING_BUDGET, () -> buildReadingBudget(report.readingBudget()))
-                + buildQuotaBanner(exhausted)
-                + buildEditorialSection(editorial)
-                + on(DigestSections.CRITICAL_TRENDS, () -> buildCriticalTrendsSection(layout.criticalTrends()))
+                + DigestOverviewBuilder.buildQuotaBanner(exhausted)
+                + DigestOverviewBuilder.buildEditorialSection(editorial)
+                + on(DigestSections.CRITICAL_TRENDS, () -> DigestOverviewBuilder
+                        .buildCriticalTrendsSection(layout.criticalTrends(), explainsScores()))
                 + on(DigestSections.MUST_KNOW, () -> DigestHighlightBuilder.buildMustKnowSection(
                         layout.mustKnow(), feedbackProperties, edition, explainsScores()))
-                + on(DigestSections.INSIGHTS, () -> buildInsightsSection(insights))
+                + on(DigestSections.INSIGHTS, () -> DigestOverviewBuilder.buildInsightsSection(insights))
                 + on(DigestSections.DEALS, () -> DigestHighlightBuilder.buildDealsAndToolsSection(
                         layout.deals(), feedbackProperties, edition))
                 + on(DigestSections.WEEKLY_RECAP, () -> WeeklyRecapBuilder.buildWeeklyRecapSection(
@@ -335,108 +273,6 @@ public class ReportEmailBuilder {
 
     // Top-of-digest banner: names every API account whose quota/rate limit was exhausted this run,
     // so the recipient knows which one to top up to get full results. Renders nothing when all good.
-    private String buildQuotaBanner(List<SourceFetchReport> exhausted) {
-        if (exhausted == null || exhausted.isEmpty()) {
-            return "";
-        }
-        List<String> accounts = exhausted.stream()
-                .map(r -> accountLabel(r.sourceName()))
-                .distinct()
-                .toList();
-        StringBuilder sb = new StringBuilder();
-        sb.append("<div style=\"padding:16px 28px;background:#fffbeb;"
-                + "border-bottom:1px solid #fde68a;border-left:4px solid #d97706\">");
-        sb.append("<h2 style=\"color:#92400e;font-size:15px;margin:0 0 6px\">")
-                .append("&#9888;&#65039; Wyczerpane limity API &mdash; doładuj konto, by mieć pełne wyniki</h2>");
-        sb.append("<p style=\"margin:0 0 8px;color:#92400e;font-size:13px;line-height:1.5\">")
-                .append("Poniższe źródła nie zwróciły danych w tym wydaniu z powodu wyczerpanego limitu/kredytów. ")
-                .append("Digest jest niepełny do czasu doładowania.</p>");
-        sb.append("<ul style=\"margin:0;padding-left:20px;color:#78350f;font-size:13px;line-height:1.7\">");
-        for (String account : accounts) {
-            sb.append("<li><strong>").append(escapeHtml(account)).append("</strong></li>");
-        }
-        sb.append(CLOSE_LIST_DIV);
-        return sb.toString();
-    }
-
-    // Maps an internal source name to a human-readable "account to top up" label.
-    private String accountLabel(String sourceName) {
-        return ApiAccounts.label(sourceName);
-    }
-
-    private String buildEditorialSection(String editorial) {
-        if (editorial == null || editorial.isBlank()) {
-            return "";
-        }
-        return "<div style=\"padding:22px 28px;background:#fff;"
-                + "border-bottom:1px solid #f1f5f9\">"
-                + "<p style=\"margin:0;color:#0f172a;font-size:15px;line-height:1.65;"
-                + "font-style:italic\">"
-                + escapeHtml(editorial)
-                + "</p></div>";
-    }
-
-    private String buildInsightsSection(List<String> insights) {
-        if (insights.isEmpty()) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("<div style=\"padding:20px 28px;background:#eff6ff;"
-                + "border-bottom:1px solid #dbeafe\">");
-        sb.append("<h2 style=\"color:#1e40af;font-size:15px;margin:0 0 10px\">"
-                + "&#128273; Top insights dnia</h2>");
-        sb.append("<ul style=\"margin:0;padding-left:20px;color:#1e3a8a;"
-                + "font-size:14px;line-height:1.7\">");
-        for (String insight : insights) {
-            sb.append("<li style=\"margin-bottom:6px\">").append(escapeHtml(insight))
-                    .append(CLOSE_LI);
-        }
-        sb.append(CLOSE_LIST_DIV);
-        return sb.toString();
-    }
-
-    private String buildCriticalTrendsSection(List<DigestStory> stories) {
-        if (stories.isEmpty()) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("<div style=\"padding:20px 28px;background:#fff1f2;"
-                + "border-bottom:1px solid #fecdd3;border-left:4px solid #dc2626\">");
-        sb.append("<h2 style=\"color:#b91c1c;font-size:15px;margin:0 0 10px\">")
-                .append("&#128308; Krytyczne trendy &mdash; potwierdzenie w 3+ typach &#378;r&oacute;de&#322;</h2>");
-        sb.append("<ul style=\"margin:0;padding:0;list-style:none\">");
-        for (DigestStory story : stories) {
-            DigestItem it = story.lead();
-            Signal signal = story.signal();
-            String domainLabel = signal == null || signal.sourceDomains().isEmpty() ? ""
-                    : " <span style=\"color:#9f1239;font-size:11px;font-weight:600\">"
-                    + "[" + signal.sourceDomains().stream()
-                            .map(d -> escapeHtml(d.name()))
-                            .collect(Collectors.joining(MIDDOT))
-                    + "]</span>";
-            String details = DigestHighlightBuilder.structuredDetails(it, "#991b1b", "#9f1239", "12px");
-            String sourceLine = (it.source() != null && !it.source().isBlank())
-                    ? "<div style=\"color:#991b1b;font-size:12px;margin-top:2px\">&mdash; "
-                      + escapeHtml(it.source()) + CLOSE_DIV
-                    : "";
-            sb.append("<li style=\"margin-bottom:10px\">")
-                    .append("<a href=\"").append(safeHref(it.url()))
-                    .append("\" style=\"color:#b91c1c;font-weight:600;text-decoration:none;font-size:14px\">")
-                    .append(escapeHtml(it.title())).append("</a>")
-                    .append(domainLabel)
-                    .append(DigestHighlightBuilder.epistemicTag(it, "#9f1239"))
-                    .append(StackMarkerBuilder.buildStackMarker(story))
-                    .append(details)
-                    .append(sourceLine)
-                    .append(EmailFormatting.confirmationLine(story.corroborations(), "#9f1239"))
-                    .append(TrendBadgeBuilder.buildRecurrenceBadge(signal))
-                    .append(explainsScores() ? ScoreExplanationBuilder.buildWhyYouSeeThis(signal) : "")
-                    .append(CLOSE_LI);
-        }
-        sb.append(CLOSE_LIST_DIV);
-        return sb.toString();
-    }
-
     private String buildFooter(int selectedCount, ResearchResult research, RadarAccuracy radarAccuracy,
                                ReaderProfile readerProfile, List<Signal> signals,
                                pl.seniordeveloper.pulsedigest.modules.market_intel.domain.model.Calibration

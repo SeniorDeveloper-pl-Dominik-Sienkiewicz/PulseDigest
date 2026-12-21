@@ -8,10 +8,11 @@
 # .github/workflows/*.yml, so it stays in sync with the workflow.
 #
 # Values are piped to gh over stdin, never passed as arguments (so they never appear
-# in `ps`/shell history). By default the plan is printed and confirmed before applying.
+# in `ps`/shell history). A pass:// reference is read from Proton Pass first, and one that cannot be
+# read stops the script before anything is set. By default the plan is printed and confirmed before applying.
 #
 # Usage:   scripts/gh-secrets-sync.sh [-f .env] [-R owner/repo] [--dry-run] [-y]
-#   -f, --file     env file to read (default: <repo>/.env)
+#   -f, --file     env file to read (default: <repo>/.env, or <repo>/.env.pass without it)
 #   -R, --repo     target repo owner/name (default: gh auto-detect from git remote)
 #       --dry-run  show what would be set, change nothing
 #   -y, --yes      apply without the confirmation prompt
@@ -30,14 +31,17 @@ while [ $# -gt 0 ]; do
     -R|--repo) REPO="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -y|--yes) ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown argument: $1 (try --help)" >&2; exit 2 ;;
   esac
 done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WF_DIR="$ROOT/.github/workflows"
-[ -n "$ENV_FILE" ] || ENV_FILE="$ROOT/.env"
+if [ -z "$ENV_FILE" ]; then
+  ENV_FILE="$ROOT/.env"
+  [ -f "$ENV_FILE" ] || ENV_FILE="$ROOT/.env.pass"
+fi
 
 if [ -t 1 ]; then
   GREEN=$'\033[32m'; RED=$'\033[31m'; YELLOW=$'\033[33m'; BOLD=$'\033[1m'; DIM=$'\033[2m'; RESET=$'\033[0m'
@@ -65,6 +69,14 @@ get_env_value() {
   printf '%s' "$val"
 }
 
+# A pass:// reference (see .env.pass) is replaced with its Proton Pass value; anything else is kept.
+resolve_value() {
+  case "$1" in
+    pass://*) printf '{{ %s }}' "$1" | pass-cli inject ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 command -v gh >/dev/null 2>&1 || die "GitHub CLI (gh) not found — install from https://cli.github.com"
 [ -d "$WF_DIR" ] || die "no workflows directory at $WF_DIR"
 [ -f "$ENV_FILE" ] || die "env file not found: $ENV_FILE (copy .env.example to .env first)"
@@ -72,7 +84,10 @@ command -v gh >/dev/null 2>&1 || die "GitHub CLI (gh) not found — install from
 # Prefer a GH_TOKEN from the env file for every gh call (overrides a too-narrow token already
 # exported in the shell). Exported only into this process + its children, never your shell.
 _ENV_GH_TOKEN="$(get_env_value GH_TOKEN "$ENV_FILE" 2>/dev/null || true)"
-[ -n "${_ENV_GH_TOKEN:-}" ] && export GH_TOKEN="$_ENV_GH_TOKEN"
+if [ -n "${_ENV_GH_TOKEN:-}" ]; then
+  GH_TOKEN="$(resolve_value "$_ENV_GH_TOKEN")" || die "cannot read GH_TOKEN from Proton Pass"
+  export GH_TOKEN
+fi
 
 gh auth status >/dev/null 2>&1 || die "gh is not authenticated — run: gh auth login (or set GH_TOKEN in $ENV_FILE)"
 
@@ -102,6 +117,8 @@ stage_kind() {
   while IFS= read -r name; do
     [ -z "$name" ] && continue
     if value="$(get_env_value "$name" "$ENV_FILE")" && [ -n "$value" ]; then
+      value="$(resolve_value "$value")" || die "cannot read ${name} from Proton Pass — nothing was set"
+      [ -n "$value" ] || die "${name} is empty in Proton Pass — nothing was set"
       PLAN_NOUN[N]="$noun"; PLAN_NAME[N]="$name"; PLAN_VALUE[N]="$value"; PLAN_MASK[N]="$mask"
       N=$((N + 1))
     else

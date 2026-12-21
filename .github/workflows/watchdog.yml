@@ -10,12 +10,9 @@ name: PulseDigest watchdog
 # This asks the only question that matters from outside the pipeline — "is there a recent edition in
 # the database?" — and shouts when the answer is no.
 #
-# WHAT THIS DOES NOT COVER, stated plainly because a watchdog believed to be stronger than it is is
-# worse than none: it is a scheduled workflow in the same repository as the thing it watches, so it
-# shares that repository's fate. GitHub disables `schedule` triggers after 60 days without activity,
-# and that one event silences the digest AND this watchdog together. Closing that gap needs a host
-# outside this repository — the deployed feedback receiver is the cheapest one, which is why it is
-# tied to F6's remaining half. What this does cover is every other cause, which is most of them.
+# This GitHub watchdog shares the digest's repository and scheduler. An independently hosted
+# Supabase Cron/Edge Function watchdog has source and owner-run setup in watchdog/; CI does not
+# deploy or schedule it. See watchdog/README.md for the remaining provider shared-fate limits.
 
 on:
   # Daily, not twice a week. Editions land Mon/Thu, so a Monday-only check would need Monday's
