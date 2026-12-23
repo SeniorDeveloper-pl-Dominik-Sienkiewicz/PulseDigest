@@ -31,7 +31,7 @@ replay_pid*
 /.env
 /build/
 .worktrees/
-/CLAUDE.md
+/CLAUDE.local.md
 /.claude/
 # /docs/ jest katalogiem publikowanym, nie brudnopisem: README jest routerem, który do
 # niego linkuje. Wcześniej stało tu `/docs/*` z jedynym wyjątkiem `!/docs/adr/`, przez co

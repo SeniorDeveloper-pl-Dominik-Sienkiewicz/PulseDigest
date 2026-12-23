@@ -106,7 +106,7 @@ dependencies {
     // RestClient is what every outbound adapter actually uses, so it is declared directly.
     // It arrived transitively until now, via a Spring AI starter the code never imported — and
     // that starter also put spring-webflux and reactor on the classpath, the stack ADR-0006
-    // rejects and CLAUDE.md lists as forbidden. Declaring the blocking client alone makes the
+    // rejects and CONTEXT.md lists as forbidden. Declaring the blocking client alone makes the
     // prohibition structural: the reactive types are no longer resolvable, so the ArchUnit rule
     // that forbids them can no longer pass merely because nobody reached for them.
     implementation("org.springframework.boot:spring-boot-starter-restclient")
