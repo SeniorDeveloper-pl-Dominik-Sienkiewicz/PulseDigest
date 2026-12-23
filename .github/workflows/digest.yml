@@ -325,11 +325,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      pages: read
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -374,7 +370,35 @@ jobs:
         with:
           path: build/archive
 
-      - id: deploy
+  # Deployed from a job of its own, with one retry. GitHub lists a fresh artifact with a delay of up to
+  # about a minute, while deploy-pages looks it up once and fails when it is missing
+  # (https://github.com/actions/deploy-pages/issues/451). Because the upload is in the job before,
+  # "Re-run failed jobs" deploys the same artifact; uploading a second one under the same name would
+  # make every further attempt fail.
+  publish-archive:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.retry.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5.0.1
+
+      - name: Wait for the artifact to be listed
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry the deployment
+        id: retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5.0.1
 
   digest:
