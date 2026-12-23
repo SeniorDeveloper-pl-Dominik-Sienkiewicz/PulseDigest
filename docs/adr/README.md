@@ -16,4 +16,4 @@ reasonably ask "why not the obvious thing?", or when the obvious thing was tried
 
 The sequence is contiguous and stays that way. Numbers are permanent identifiers — an ADR that is
 superseded keeps its number and gains a status, rather than being renumbered or deleted, because
-`CLAUDE.md`, the code and this table all point at it.
+`CONTEXT.md`, the code and this table all point at it.
