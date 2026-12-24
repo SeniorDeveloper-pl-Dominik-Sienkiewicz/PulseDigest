@@ -50,7 +50,14 @@ tasks.withType<Test> {
         "receiver/index.ts",
         "receiver/handler.ts",
         "receiver/index_test.ts",
+        // DigestWorkflowTest reads the workflow, so an edit to it alone has to re-run the tests.
+        ".github/workflows/digest.yml",
     ).withPropertyName("goldenFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    // CommentLanguageTest and ConfigurationDocsTest read the sources as text. Compiled classes do not
+    // carry comments, so without this a comment-only edit would take a passing result from the cache.
+    inputs.files(fileTree("src") { include("**/*.java") })
+        .withPropertyName("scannedSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // A file collection rather than `inputs.dir()`, and the difference is not cosmetic: `inputs.dir()`
     // validates that the path exists and fails the task outright when it does not, and `.optional()`
     // does not rescue it — optional permits an ABSENT value, while `layout.buildDirectory.dir(...)`
