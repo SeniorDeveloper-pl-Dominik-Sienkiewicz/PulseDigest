@@ -2,7 +2,7 @@ import java.io.File
 
 plugins {
     java
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     checkstyle
     jacoco
@@ -87,7 +87,7 @@ repositories {
 val archunitVersion = "1.5.1"
 val instancioVersion = "6.2.2"
 val testcontainersVersion = "1.21.4"
-val flywayVersion = "13.14.0"
+val flywayVersion = "13.15.0"
 val wiremockVersion = "3.13.3"
 val dotenvVersion = "5.1.0"
 val jsoupVersion = "1.24.1"
@@ -412,7 +412,7 @@ tasks.bootJar {
 val pitest: Configuration by configurations.creating
 
 dependencies {
-    pitest("org.pitest:pitest-command-line:1.31.0")
+    pitest("org.pitest:pitest-command-line:1.31.1")
     pitest("org.pitest:pitest-junit5-plugin:1.2.3")
 }
 
