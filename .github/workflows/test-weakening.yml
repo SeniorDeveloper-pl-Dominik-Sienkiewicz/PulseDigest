@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   test-weakening:
-    uses: SeniorDeveloper-pl-Dominik-Sienkiewicz/Platform/.github/workflows/test-weakening.yml@v2.11.0
+    uses: SeniorDeveloper-pl-Dominik-Sienkiewicz/Platform/.github/workflows/test-weakening.yml@v2.12.3
