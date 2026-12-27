@@ -40,7 +40,42 @@ class DigestWorkflowTest {
                 .isEqualTo("bash");
     }
 
+    /**
+     * GitHub lists a freshly uploaded artifact with a delay of up to about a minute, and
+     * {@code deploy-pages} looks it up once. On 2026-12-21 it asked 0.3 s after the upload, found
+     * nothing and the edition never reached the public archive. Uploading in an earlier job also keeps
+     * a manual re-run of the deployment from adding a second artifact of the same name.
+     */
+    @Test
+    void theArchiveDeploymentSurvivesAnArtifactThatIsNotListedYet() {
+        assertThat(steps("archive"))
+                .as("the job that uploads the site does not deploy it")
+                .noneMatch(DigestWorkflowTest::deploysPages);
+
+        List<Map<?, ?>> deployments = steps("publish-archive").stream()
+                .filter(DigestWorkflowTest::deploysPages)
+                .toList();
+        assertThat(deployments).as("a first attempt and one retry").hasSize(2);
+        assertThat(deployments.getFirst().get("continue-on-error"))
+                .as("a failed first attempt lets the retry run")
+                .isEqualTo(true);
+        assertThat(deployments.getLast().get("continue-on-error"))
+                .as("a failed retry fails the job")
+                .isNull();
+    }
+
+    private static boolean deploysPages(Map<?, ?> step) {
+        return String.valueOf(step.get("uses")).startsWith("actions/deploy-pages@");
+    }
+
     private static Map<?, ?> step(String job, String name) {
+        return steps(job).stream()
+                .filter(candidate -> name.equals(candidate.get("name")))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No step '" + name + "' in job '" + job + "'"));
+    }
+
+    private static List<Map<?, ?>> steps(String job) {
         Object workflow = new Yaml().load(read(repositoryRoot().resolve(WORKFLOW)));
         if (!(workflow instanceof Map<?, ?> root
                 && root.get("jobs") instanceof Map<?, ?> jobs
@@ -49,11 +84,8 @@ class DigestWorkflowTest {
             throw new IllegalStateException(WORKFLOW + " has no steps for job '" + job + "'");
         }
         return steps.stream()
-                .filter(Map.class::isInstance)
-                .map(Map.class::cast)
-                .filter(candidate -> name.equals(candidate.get("name")))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No step '" + name + "' in job '" + job + "'"));
+                .<Map<?, ?>>map(Map.class::cast)
+                .toList();
     }
 
     private static String read(Path file) {

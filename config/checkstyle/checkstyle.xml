@@ -35,7 +35,7 @@
     <module name="TreeWalker">
         <module name="SuppressWarningsHolder"/>
 
-        <!-- Forbidden Lombok annotations (CLAUDE.md FORBIDDEN list).
+        <!-- Forbidden Lombok annotations (docs/agents/architecture.md, Lombok).
              Checked in SOURCE, not in bytecode: @Data, @UtilityClass and @SneakyThrows are all
              @Retention(SOURCE), so the compiler erases them and no bytecode analyser — ArchUnit
              included — can ever observe them. An ArchUnit rule on these names passes whether or

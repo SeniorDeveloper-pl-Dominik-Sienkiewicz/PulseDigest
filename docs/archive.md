@@ -1,7 +1,8 @@
 # The public archive
 
 Every edition, republished as a static site: an index, one page per edition, an Atom feed and a
-client-side search. Built by `--publish-archive` and deployed to GitHub Pages by the `archive` job.
+client-side search. Built by `--publish-archive` in the `archive` job and deployed to GitHub Pages by the
+`publish-archive` job.
 
 This is the only irreversible thing the project does, so most of this page is about what the
 published copy is **not**.
@@ -65,9 +66,14 @@ Exit `1` on an empty archive — no stored editions means the database could not
 publishing an empty site over a good one is the worst available outcome.
 
 In CI the `archive` job runs **after** the digest with `if: success()`, so a failed or skipped
-edition never republishes. It is a separate job with its own `pages: write` permission, and it is
-deliberately **not given the feedback signing secret**: a job that cannot sign a link cannot leak a
+edition never republishes. It builds, checks and uploads the site, and it is deliberately **not given the feedback signing secret**: a job that cannot sign a link cannot leak a
 signed one, even if the renderer changed.
+
+The `publish-archive` job then deploys the upload. It alone holds `pages: write`, and it sees no
+database or mail credentials. GitHub can take up to about a minute to list a fresh artifact, and
+`deploy-pages` looks it up once, so the job waits a minute and tries once more when the first attempt
+fails. If the retry fails too, use **Re-run failed jobs** within a day, while the uploaded site still
+exists; the digest is not sent again. After that, the next successful edition republishes everything.
 
 **Once per repository, by hand:** Settings → Pages → Build and deployment → Source: **GitHub
 Actions**. Until then `actions/configure-pages` fails with `Get Pages site failed … Not Found`: the

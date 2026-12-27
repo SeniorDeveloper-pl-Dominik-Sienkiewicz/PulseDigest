@@ -213,7 +213,7 @@ exit 1 regardless.
 
 ### Where it runs
 
-Everything runs on GitHub Actions: two scheduled workflows, three jobs, and the services each job
+Everything runs on GitHub Actions: two scheduled workflows, four jobs, and the services each job
 touches.
 
 ```mermaid
@@ -223,7 +223,8 @@ flowchart LR
     daily(["watchdog.yml<br/>daily 10:00 UTC"]) --> watchdog["watchdog job<br/>newest edition older than 108 h?<br/>then a Resend alert"]
 
     digest -->|"REST: digest email, alerts"| resend["Resend"]
-    archive -->|"deploy-pages: build/archive"| pages["GitHub Pages"]
+    archive -->|"artifact: build/archive"| publish["publish-archive job<br/>deploy, one retry"]
+    publish -->|"deploy-pages"| pages["GitHub Pages"]
     archive -->|"JDBC: last 90 days of editions"| db[("Supabase Postgres")]
     digest -->|"flywayMigrate, then JDBC"| db
     watchdog -->|"psql: newest generated_at"| db
@@ -248,7 +249,7 @@ the workflows today. The logos only identify the services.
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Edge Functions | The feedback receiver: records 👍/👎/zapisz clicks in `feedback` | HTTPS GET signed with HMAC ([`receiver/`](receiver/README.md)) | Deployed separately; no vote links while `FEEDBACK_RECEIVER_URL` is blank |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Cron / Edge Functions | Independent check for a recent edition | Authenticated scheduled HTTPS POST, Supabase read, Resend alert ([`watchdog/`](watchdog/README.md)) | Code and owner setup available; requires separate deployment and schedule |
 | <img src="https://cdn.simpleicons.org/resend/000000/ffffff" alt="Resend" height="16"> Resend | The digest, failure and quota alerts, the quarterly `--retrospective`; the workflows' failure and watchdog emails | REST `POST /emails` | On |
-| <img src="https://cdn.simpleicons.org/githubpages/222222/ffffff" alt="GitHub Pages" height="16"> GitHub Pages | Public archive of the editions with an Atom feed | `actions/deploy-pages` in the `archive` job | On, after each scheduled or manual digest that succeeds |
+| <img src="https://cdn.simpleicons.org/githubpages/222222/ffffff" alt="GitHub Pages" height="16"> GitHub Pages | Public archive of the editions with an Atom feed | `actions/deploy-pages` in the `publish-archive` job | On, after each scheduled or manual digest that succeeds |
 | <img src="https://cdn.simpleicons.org/github/181717/ffffff" alt="GitHub" height="16"> GitHub REST API | New LLM repositories with at least 100 stars, the latest minor or major releases of 17 repositories (patches only with a security fix), HIGH and CRITICAL advisories, CNCF status changes from `cncf/landscape` commits | REST `api.github.com` with one `GITHUB_API_TOKEN` (the workflow's `GITHUB_TOKEN`) | On |
 | <img src="https://cdn.simpleicons.org/openjdk" alt="OpenJDK" height="16"> OpenJDK JDK Bug System | JEP status changes: Candidate, Proposed to Target, Targeted, Integrated, Delivered | REST `bugs.openjdk.org/rest/api/2/search`, anonymous | On |
 | Hacker News | Stories matching 22 keywords with a score of at least 40 | Algolia HN Search API | On |

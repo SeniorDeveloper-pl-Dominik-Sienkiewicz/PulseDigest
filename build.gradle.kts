@@ -50,7 +50,14 @@ tasks.withType<Test> {
         "receiver/index.ts",
         "receiver/handler.ts",
         "receiver/index_test.ts",
+        // DigestWorkflowTest reads the workflow, so an edit to it alone has to re-run the tests.
+        ".github/workflows/digest.yml",
     ).withPropertyName("goldenFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    // CommentLanguageTest and ConfigurationDocsTest read the sources as text. Compiled classes do not
+    // carry comments, so without this a comment-only edit would take a passing result from the cache.
+    inputs.files(fileTree("src") { include("**/*.java") })
+        .withPropertyName("scannedSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // A file collection rather than `inputs.dir()`, and the difference is not cosmetic: `inputs.dir()`
     // validates that the path exists and fails the task outright when it does not, and `.optional()`
     // does not rescue it — optional permits an ABSENT value, while `layout.buildDirectory.dir(...)`
@@ -106,7 +113,7 @@ dependencies {
     // RestClient is what every outbound adapter actually uses, so it is declared directly.
     // It arrived transitively until now, via a Spring AI starter the code never imported — and
     // that starter also put spring-webflux and reactor on the classpath, the stack ADR-0006
-    // rejects and CLAUDE.md lists as forbidden. Declaring the blocking client alone makes the
+    // rejects and CONTEXT.md lists as forbidden. Declaring the blocking client alone makes the
     // prohibition structural: the reactive types are no longer resolvable, so the ArchUnit rule
     // that forbids them can no longer pass merely because nobody reached for them.
     implementation("org.springframework.boot:spring-boot-starter-restclient")

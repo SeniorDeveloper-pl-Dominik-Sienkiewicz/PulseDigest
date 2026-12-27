@@ -87,8 +87,8 @@ if [ "$findings" -gt 0 ]; then
     cat >&2 <<'EOF'
 
 A merge commit carries the same subject as one of its parents, so one change occupies two lines of
-`git log --oneline` and the second says nothing the first did not. Pick one (CLAUDE.md § Merge
-subjects):
+`git log --oneline` and the second says nothing the first did not. Pick one (CONTEXT.md § Commits
+and merges):
   - squash merge, so the branch becomes one commit;
   - give the merge its own subject, e.g. "merge: feedback loop (#24)";
   - fast-forward, when the branch is a single commit and there is nothing to duplicate.
