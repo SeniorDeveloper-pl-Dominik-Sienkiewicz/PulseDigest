@@ -136,8 +136,8 @@ and receiver tests together protect the signature agreement.
 The repository is public, so the Actions log is public as well. Both jobs that run the application
 activate the `ci` profile, whose stack traces print exception types and frames but no messages
 (`MessageFreeStackTracePrinter`): a nested database or HTTP exception can quote a rejected row or a
-response body. The message a log statement prints itself is not filtered, so it must not carry such
-data. `CiLogRedactionTest` renders an event with the real `application-ci.yaml`.
+response body. The message of the logged exception itself is not filtered (every log statement prints
+it, and ECS repeats it as `error.message`), so a wrapping exception must not copy such data into it. `CiLogRedactionTest` renders an event with the real `application-ci.yaml`.
 
 ## Delivery and spend
 
