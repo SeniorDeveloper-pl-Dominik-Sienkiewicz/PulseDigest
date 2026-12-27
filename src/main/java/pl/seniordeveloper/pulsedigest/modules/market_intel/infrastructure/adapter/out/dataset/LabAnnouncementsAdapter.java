@@ -93,7 +93,7 @@ public class LabAnnouncementsAdapter {
             } catch (Exception e) {
                 failed++;
                 lastError = e;
-                log.warn("Lab announcement source '{}' failed: {}", source.name(), e.getMessage());
+                log.warn("Lab announcement source '{}' failed: {}", source.name(), e.getMessage(), e);
             }
         }
 
@@ -183,7 +183,7 @@ public class LabAnnouncementsAdapter {
             try {
                 parseJsonLdPost(get(postUrl), postUrl, source.name(), cutoffDate).ifPresent(result::add);
             } catch (Exception e) {
-                log.warn("JSONLD post fetch failed [{}]: {}", postUrl, e.getMessage());
+                log.warn("JSONLD post fetch failed [{}]: {}", postUrl, e.getMessage(), e);
             }
         }
         return result;

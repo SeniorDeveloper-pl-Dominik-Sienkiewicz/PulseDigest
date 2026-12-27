@@ -10,7 +10,8 @@
 //   supabase secrets set FEEDBACK_SIGNING_SECRET=<the same value the digest signs with>
 //
 // --no-verify-jwt is required and is not a shortcut: the caller is a mail client following a link,
-// which carries no Supabase JWT. What authenticates the request is the HMAC in `sig`, below.
+// which carries no Supabase JWT. What authenticates the request is the HMAC in `sig`, below, so the
+// function fails closed: without FEEDBACK_SIGNING_SECRET it refuses every vote with a 503.
 //
 // See receiver/README.md for the contract and for what is verified where.
 

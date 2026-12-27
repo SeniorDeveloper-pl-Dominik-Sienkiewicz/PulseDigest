@@ -93,7 +93,7 @@ public class ProductHuntAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("Product Hunt parse failed: {}", e.getMessage());
+            log.warn("Product Hunt parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

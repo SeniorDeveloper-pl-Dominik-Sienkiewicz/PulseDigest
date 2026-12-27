@@ -61,7 +61,7 @@ public class RssFeedAdapter {
             } catch (Exception e) {
                 failed++;
                 lastError = e;
-                log.warn("Błąd pobierania feeda [{}] {}: {}", feed.name(), feed.url(), e.getMessage());
+                log.warn("Błąd pobierania feeda [{}] {}: {}", feed.name(), feed.url(), e.getMessage(), e);
             }
         }
         if (failed > 0 && failed == cfg.feeds().size()) {

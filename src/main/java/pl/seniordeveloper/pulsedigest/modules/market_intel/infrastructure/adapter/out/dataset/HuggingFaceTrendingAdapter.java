@@ -74,7 +74,7 @@ public class HuggingFaceTrendingAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("Hugging Face parse failed: {}", e.getMessage());
+            log.warn("Hugging Face parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

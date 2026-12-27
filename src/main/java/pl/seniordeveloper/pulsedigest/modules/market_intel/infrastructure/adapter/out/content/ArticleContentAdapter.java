@@ -61,7 +61,7 @@ public class ArticleContentAdapter implements ArticleContentPort {
             }
             return Optional.empty();
         } catch (Exception e) {
-            log.warn("Article content fetch failed for {}: {}", url, e.getMessage());
+            log.warn("Article content fetch failed for {}: {}", url, e.getMessage(), e);
             return Optional.empty();
         }
     }

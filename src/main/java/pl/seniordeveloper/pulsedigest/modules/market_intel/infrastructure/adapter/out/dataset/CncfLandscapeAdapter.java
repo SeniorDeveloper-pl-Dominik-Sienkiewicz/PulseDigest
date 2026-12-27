@@ -92,7 +92,7 @@ public class CncfLandscapeAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("CNCF Landscape parse failed: {}", e.getMessage());
+            log.warn("CNCF Landscape parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

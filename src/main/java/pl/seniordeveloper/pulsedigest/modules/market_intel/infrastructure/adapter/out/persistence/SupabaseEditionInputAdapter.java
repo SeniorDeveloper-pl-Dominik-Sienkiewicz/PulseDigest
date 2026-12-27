@@ -46,7 +46,7 @@ public class SupabaseEditionInputAdapter implements EditionInputPort {
                     .update();
             log.info("Edition input captured | jobId={} | rows={}", jobId, rows);
         } catch (Exception e) {
-            log.warn("Could not capture the edition input for jobId={}: {}", jobId, e.getMessage());
+            log.warn("Could not capture the edition input for jobId={}: {}", jobId, e.getMessage(), e);
         }
     }
 

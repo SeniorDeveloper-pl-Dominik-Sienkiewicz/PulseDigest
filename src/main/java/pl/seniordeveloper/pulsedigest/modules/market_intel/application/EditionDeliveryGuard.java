@@ -48,7 +48,7 @@ public class EditionDeliveryGuard {
                     })
                     .orElse(false);
         } catch (Exception e) {
-            log.warn("[{}] Delivery guard could not read edition {}: {}", jobId, edition, e.getMessage());
+            log.warn("[{}] Delivery guard could not read edition {}: {}", jobId, edition, e.getMessage(), e);
             return false;
         }
     }
@@ -61,7 +61,7 @@ public class EditionDeliveryGuard {
         try {
             return editionDeliveryPort.claim(edition, jobId);
         } catch (Exception e) {
-            log.error("[{}] Delivery claim failed for edition {}: {}", jobId, edition, e.getMessage());
+            log.error("[{}] Delivery claim failed for edition {}: {}", jobId, edition, e.getMessage(), e);
             return false;
         }
     }
@@ -75,7 +75,7 @@ public class EditionDeliveryGuard {
             editionDeliveryPort.markDelivered(edition, jobId);
         } catch (Exception e) {
             log.error("[{}] Edition {} was delivered but could not be recorded: {}",
-                    jobId, edition, e.getMessage());
+                    jobId, edition, e.getMessage(), e);
         }
     }
 }

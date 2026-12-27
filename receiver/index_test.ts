@@ -125,25 +125,40 @@ Deno.test("invalid vote or missing item is rejected without a write", async (tes
   }
 });
 
-Deno.test("unsigned legacy links remain supported when signing is disabled", async (test) => {
-  for (const vote of ["UP", "DOWN", "SAVE"] as const) {
-    await test.step(vote, async () => {
+Deno.test("a missing signing secret refuses every vote without a write", async (test) => {
+  const unsigned = new URLSearchParams({
+    url: "https://example.com/item",
+    vote: "up",
+  });
+  const requests = {
+    signed: signedRequest(),
+    unsigned: new Request(`https://receiver.example/?${unsigned}`),
+  };
+  for (const [name, request] of Object.entries(requests)) {
+    await test.step(name, async () => {
       const { handler, rows, events } = fixture("");
-      const params = new URLSearchParams({ url: "https://example.com", vote });
-      const response = await handler(
-        new Request(`https://receiver.example/?${params}`),
-      );
-      assertEquals(response.status, 200);
-      assertEquals(rows, [{
-        item_url: "https://example.com",
-        vote,
-        source: null,
-        category: null,
-        edition: null,
-      }]);
-      assertOutcome(events, 200, "RECORDED");
+      const response = await handler(request);
+      assertEquals(response.status, 503);
+      assertEquals(rows.length, 0);
+      assertOutcome(events, 503, "SIGNING_NOT_CONFIGURED");
     });
   }
+});
+
+Deno.test("a blank signing secret counts as missing, as it does for the digest", async () => {
+  const { handler, rows, events } = fixture("   ");
+  const response = await handler(signedRequest());
+  assertEquals(response.status, 503);
+  assertEquals(rows.length, 0);
+  assertOutcome(events, 503, "SIGNING_NOT_CONFIGURED");
+});
+
+Deno.test("an unsigned link is rejected without a write", async () => {
+  const { handler, rows, events } = fixture();
+  const response = await handler(signedRequest("up", ""));
+  assertEquals(response.status, 400);
+  assertEquals(rows.length, 0);
+  assertOutcome(events, 400, "SIGNATURE_REJECTED");
 });
 
 Deno.test("a duplicate is reported separately while preserving the success page", async () => {

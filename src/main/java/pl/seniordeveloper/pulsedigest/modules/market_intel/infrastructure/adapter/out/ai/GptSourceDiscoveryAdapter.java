@@ -73,7 +73,7 @@ public class GptSourceDiscoveryAdapter implements SourceDiscoveryPort {
                     .body(String.class);
             return parse(extractContent(raw));
         } catch (Exception e) {
-            log.warn("Source discovery call failed — no proposals this run: {}", e.getMessage());
+            log.warn("Source discovery call failed — no proposals this run: {}", e.getMessage(), e);
             return List.of();
         }
     }

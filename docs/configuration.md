@@ -156,7 +156,7 @@ rails, not to punish a busy week. Calibrate it from your own runs: every run log
 | `feedback.enabled`             | `true`                   | Act on reader feedback: suppress 👎 URLs **and** nudge per-source weights from net votes |
 | `feedback.lookback-days`       | `30`                     | Window for both down-vote suppression and per-source net-vote nudging |
 | `feedback.receiver-url`        | `${FEEDBACK_RECEIVER_URL:}` | External endpoint the email 👍/👎 links point at; blank = no links rendered |
-| `feedback.signing-secret`      | `${FEEDBACK_SIGNING_SECRET:}` | Shared with the receiver; set = links carry `&sig=` HMAC; blank = unsigned links |
+| `feedback.signing-secret`      | `${FEEDBACK_SIGNING_SECRET:}` | Shared with the receiver; set = links carry `&sig=` HMAC; blank = unsigned links, which the receiver rejects |
 | `hacker-news.keywords`         | `[ai, llm, java, ...]`   | HN search keywords (parallel single-term queries)  |
 | `hacker-news.min-score`        | `40`                     | Minimum HN points                                  |
 | `hacker-news.limit`            | `15`                     | Max HN items                                       |

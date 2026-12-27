@@ -17,6 +17,7 @@ export interface FeedbackEvent {
     | "DUPLICATE"
     | "INVALID_LINK"
     | "SIGNATURE_REJECTED"
+    | "SIGNING_NOT_CONFIGURED"
     | "INSERT_FAILED";
   readonly durationMs: number;
 }
@@ -58,6 +59,15 @@ export function createFeedbackHandler(
       });
       return page(status, message);
     };
+    // The HMAC is the only authentication of this public endpoint, so it fails closed.
+    if (!signingSecret.trim()) {
+      return finish(
+        503,
+        "SIGNING_NOT_CONFIGURED",
+        "Głosowanie jest chwilowo niedostępne. Spróbuj ponownie później.",
+      );
+    }
+
     const params = new URL(request.url).searchParams;
     const itemUrl = params.get("url") ?? "";
     const rawVote = params.get("vote") ?? "";
@@ -74,19 +84,17 @@ export function createFeedbackHandler(
       return finish(400, "INVALID_LINK", "Nieprawidłowy link.");
     }
 
-    if (signingSecret) {
-      const canonical = [
-        itemUrl,
-        rawVote.toLowerCase(),
-        source,
-        category,
-        edition,
-      ].join("|");
-      if (!await signatureMatches(canonical, signature, signingSecret)) {
-        // Deliberately indistinguishable from the 400 above: a verifier that explains which part
-        // failed is a verifier that helps someone fix a forgery.
-        return finish(400, "SIGNATURE_REJECTED", "Nieprawidłowy link.");
-      }
+    const canonical = [
+      itemUrl,
+      rawVote.toLowerCase(),
+      source,
+      category,
+      edition,
+    ].join("|");
+    if (!await signatureMatches(canonical, signature, signingSecret)) {
+      // Deliberately indistinguishable from the 400 above: a verifier that explains which part
+      // failed is a verifier that helps someone fix a forgery.
+      return finish(400, "SIGNATURE_REJECTED", "Nieprawidłowy link.");
     }
 
     let error: { code: string } | null;

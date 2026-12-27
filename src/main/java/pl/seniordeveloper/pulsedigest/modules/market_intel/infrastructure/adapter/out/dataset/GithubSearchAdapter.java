@@ -76,7 +76,7 @@ public class GithubSearchAdapter {
         try {
             response = objectMapper.readValue(rawJson, GhResponse.class);
         } catch (Exception e) {
-            log.warn("GitHub Search response parse failed: {}", e.getMessage());
+            log.warn("GitHub Search response parse failed: {}", e.getMessage(), e);
             return List.of();
         }
 

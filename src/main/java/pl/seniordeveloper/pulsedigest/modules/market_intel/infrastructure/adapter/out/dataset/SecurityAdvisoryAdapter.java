@@ -82,7 +82,7 @@ public class SecurityAdvisoryAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("Security Advisories parse failed: {}", e.getMessage());
+            log.warn("Security Advisories parse failed: {}", e.getMessage(), e);
             return List.of();
         }
     }

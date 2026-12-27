@@ -125,10 +125,19 @@ and receiver tests together protect the signature agreement.
 - The receiver is trusted to **uppercase the vote** and to write nothing else. That obligation lives
   outside this repository, which is why `FeedbackVoteContractIT` pins all three sides of it against a
   real Postgres rather than assuming.
-- Unsigned links still work when signing is disabled: signing can be rolled out before the receiver verifies it.
+- The receiver fails closed: without `FEEDBACK_SIGNING_SECRET` it refuses every vote with a 503,
+  and an unsigned link is rejected like a forged one.
 - The independent watchdog uses a dedicated token, checks it before any read or send, and pins the
   scheduled HTTPS Supabase origin. Its `pg_net` queue can transiently contain the scheduling token;
   restrict access to trusted database roles. See [watchdog setup](../watchdog/README.md).
+
+## The run log
+
+The repository is public, so the Actions log is public as well. Both jobs that run the application
+activate the `ci` profile, whose stack traces print exception types and frames but no messages
+(`MessageFreeStackTracePrinter`): a nested database or HTTP exception can quote a rejected row or a
+response body. The message of the logged exception itself is not filtered (every log statement prints
+it, and ECS repeats it as `error.message`), so a wrapping exception must not copy such data into it. `CiLogRedactionTest` renders an event with the real `application-ci.yaml`.
 
 ## Delivery and spend
 

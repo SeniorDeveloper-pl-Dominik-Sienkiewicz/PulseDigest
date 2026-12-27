@@ -75,7 +75,7 @@ public class ConferenceTalksAdapter {
                 QuotaErrors.rethrowIfQuota(e);
                 failed++;
                 lastError = e;
-                log.warn("Conference Talks fetch failed for {}: {}", channel.conferenceName(), e.getMessage());
+                log.warn("Conference Talks fetch failed for {}: {}", channel.conferenceName(), e.getMessage(), e);
             }
         }
         if (failed > 0 && failed == properties.channels().size()) {
@@ -100,7 +100,7 @@ public class ConferenceTalksAdapter {
             }
             return result;
         } catch (Exception e) {
-            log.warn("Conference Talks parse failed for {}: {}", conferenceName, e.getMessage());
+            log.warn("Conference Talks parse failed for {}: {}", conferenceName, e.getMessage(), e);
             return List.of();
         }
     }

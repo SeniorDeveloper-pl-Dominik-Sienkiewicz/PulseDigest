@@ -28,13 +28,13 @@ nobody could read, test or redeploy from source.
 ## The contract
 
 ```
-GET ?url=<item url>&vote=up|down|save&source=<source>&category=<category>&edition=<YYYY-MM-DD>[&sig=<HMAC>]
+GET ?url=<item url>&vote=up|down|save&source=<source>&category=<category>&edition=<YYYY-MM-DD>&sig=<HMAC>
 ```
 
 | Obligation | Why it is the receiver's and not the batch's |
 |---|---|
 | **Uppercase the vote** | The mail emits `vote=up`; the column is `CHECK (vote IN ('UP','DOWN','SAVE'))` and both reading queries match on the uppercase form. Skip this one call and every vote is either rejected by the constraint or silently uncounted. `FeedbackVoteContractIT` exists because this obligation was once written nowhere. |
-| **Verify `sig` when a secret is set** | HMAC-SHA256 over `url\|vote\|source\|category\|edition`, URL-safe Base64 without padding, compared in constant time. The vote is lowercased before signing, because that is the form the link carries. |
+| **Verify `sig`, and fail closed without a secret** | Without `FEEDBACK_SIGNING_SECRET` every request gets a 503 and nothing is written; a missing or wrong `sig` gets a 400. HMAC-SHA256 over `url\|vote\|source\|category\|edition`, URL-safe Base64 without padding, compared in constant time. The vote is lowercased before signing, because that is the form the link carries. |
 | **Treat a unique violation as success** | The partial unique index on `(item_url, edition)` is what stops a mail scanner that prefetches all three links from writing three rows. First vote wins; a duplicate is not an error the reader should see. |
 | **Answer with a page** | The caller is a person who clicked a link in an email, not an API client. |
 | **Never expose the service-role key** | The row is written for an unauthenticated reader, which no anon key may do. The reader's browser only ever receives the HTML. |
@@ -63,6 +63,7 @@ logs never contain the signed link, URL, source, category, raw database error or
 | `DUPLICATE` | 200 | The first vote still stands; the reader sees the confirmation page. |
 | `INVALID_LINK` | 400 | A required link field is missing or the vote is unrecognized. |
 | `SIGNATURE_REJECTED` | 400 | The configured HMAC did not match; the same generic page is returned. |
+| `SIGNING_NOT_CONFIGURED` | 503 | `FEEDBACK_SIGNING_SECRET` is not set or blank, so no vote can be verified or recorded. |
 | `INSERT_FAILED` | 500 | The insert failed or threw, including a timeout, without exposing database details. |
 
 Use the deployed function's Logs view to examine counts by `outcome`, failures, and individual

@@ -85,7 +85,7 @@ public class GptReaderProfileDistiller implements ReaderProfileDistillerPort {
             }
             return Optional.of(new ReaderProfile(Instant.now(), evidence.totalVotes(), hypotheses));
         } catch (Exception e) {
-            log.warn("Reader profile distillation failed, keeping the stored profile: {}", e.getMessage());
+            log.warn("Reader profile distillation failed, keeping the stored profile: {}", e.getMessage(), e);
             return Optional.empty();
         }
     }

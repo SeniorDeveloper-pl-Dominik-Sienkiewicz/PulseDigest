@@ -133,7 +133,7 @@ public class WebSearchAdapter {
                 return new ProviderOutcome(call.get(), null);
             } catch (Exception e) {
                 QuotaErrors.rethrowIfQuota(e);
-                log.warn("Web Search provider {} failed: {}", name, e.getMessage());
+                log.warn("Web Search provider {} failed: {}", name, e.getMessage(), e);
                 return new ProviderOutcome(List.of(), e);
             }
         }, taskExecutor);

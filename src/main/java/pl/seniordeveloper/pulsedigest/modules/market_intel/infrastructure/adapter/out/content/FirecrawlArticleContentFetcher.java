@@ -86,7 +86,7 @@ final class FirecrawlArticleContentFetcher {
                     statusCode,
                     "firecrawl"));
         } catch (Exception e) {
-            log.debug("Firecrawl scrape failed for {}: {}", url, e.getMessage());
+            log.debug("Firecrawl scrape failed for {}: {}", url, e.getMessage(), e);
             return Optional.empty();
         }
     }

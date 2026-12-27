@@ -68,7 +68,7 @@ public class SupabaseReaderProfileAdapter implements ReaderProfilePort {
         try {
             return objectMapper.readValue(json, new TypeReference<List<ProfileHypothesis>>() { });
         } catch (Exception e) {
-            log.warn("Unreadable reader_profile payload — treating as no profile: {}", e.getMessage());
+            log.warn("Unreadable reader_profile payload — treating as no profile: {}", e.getMessage(), e);
             return List.of();
         }
     }

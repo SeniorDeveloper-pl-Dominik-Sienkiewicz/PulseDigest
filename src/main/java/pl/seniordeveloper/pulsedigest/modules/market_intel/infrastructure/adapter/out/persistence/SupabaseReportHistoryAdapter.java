@@ -98,7 +98,7 @@ public class SupabaseReportHistoryAdapter implements ReportHistoryPort {
         try {
             return json == null ? null : objectMapper.readValue(json, ReportData.class);
         } catch (Exception e) {
-            log.warn("Archive: skipping an edition whose payload could not be read: {}", e.getMessage());
+            log.warn("Archive: skipping an edition whose payload could not be read: {}", e.getMessage(), e);
             return null;
         }
     }
@@ -126,7 +126,7 @@ public class SupabaseReportHistoryAdapter implements ReportHistoryPort {
                     .filter(signal -> !signal.item().correlationKey().isEmpty())
                     .toList();
         } catch (Exception e) {
-            log.warn("Skipping unreadable edition from {}: {}", generatedAt, e.getMessage());
+            log.warn("Skipping unreadable edition from {}: {}", generatedAt, e.getMessage(), e);
         }
         return new PastEdition(generatedAt.toInstant(), signals, readFetchReports(generatedAt, fetchReportsJson));
     }
@@ -143,7 +143,7 @@ public class SupabaseReportHistoryAdapter implements ReportHistoryPort {
         try {
             return objectMapper.readValue(json, new TypeReference<List<SourceFetchReport>>() { });
         } catch (Exception e) {
-            log.warn("Unreadable fetch reports on the edition from {}: {}", generatedAt, e.getMessage());
+            log.warn("Unreadable fetch reports on the edition from {}: {}", generatedAt, e.getMessage(), e);
             return List.of();
         }
     }

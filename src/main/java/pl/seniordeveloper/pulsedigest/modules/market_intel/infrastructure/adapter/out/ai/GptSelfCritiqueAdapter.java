@@ -78,7 +78,7 @@ public class GptSelfCritiqueAdapter implements SelfCritiquePort {
                     .body(String.class);
             return parse(extractContent(raw), items);
         } catch (Exception e) {
-            log.warn("Self-critique call failed — the edition goes out unreviewed: {}", e.getMessage());
+            log.warn("Self-critique call failed — the edition goes out unreviewed: {}", e.getMessage(), e);
             return CritiqueVerdict.NOTHING;
         }
     }

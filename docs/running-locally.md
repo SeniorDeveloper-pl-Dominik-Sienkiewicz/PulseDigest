@@ -457,7 +457,7 @@ Required repository **secrets**: `OPENAI_API_KEY`, `RESEND_API_KEY`,
 Optional secrets: `PRODUCTHUNT_DEVELOPER_TOKEN`, `YOUTUBE_API_KEY`, `REDDIT_CLIENT_ID` and
 `REDDIT_CLIENT_SECRET` (without them Reddit refuses the runner and the source fails), `SONAR_TOKEN` (enables
 the SonarCloud scan — the `sonarcloud` job is skipped without it), `FEEDBACK_SIGNING_SECRET`
-(shared with the feedback receiver; blank → links are rendered unsigned).
+(shared with the feedback receiver; blank → links are rendered unsigned and the receiver rejects them).
 
 `GITHUB_API_TOKEN` is **not** a secret to set: the `Run digest` step maps it from the
 automatic `GITHUB_TOKEN`. Every api.github.com source (Search, Releases, Security Advisories,

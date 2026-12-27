@@ -51,7 +51,7 @@ public class DryRunService {
             editionArchivePort.archive(report, research);
             return Result.success(null);
         } catch (Exception e) {
-            log.error("Dry run failed to render the sample edition: {}", e.getMessage());
+            log.error("Dry run failed to render the sample edition: {}", e.getMessage(), e);
             return Result.failure(new MarketIntelError.DryRunFailed());
         }
     }

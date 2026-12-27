@@ -74,7 +74,7 @@ public class GptEmbeddingAdapter implements EmbeddingPort {
                     .body(String.class);
             return parse(raw, texts.size());
         } catch (Exception e) {
-            log.warn("Embedding call failed — the edition is not clustered: {}", e.getMessage());
+            log.warn("Embedding call failed — the edition is not clustered: {}", e.getMessage(), e);
             return List.of();
         }
     }

@@ -99,7 +99,7 @@ public class MavenCentralReleaseRadarAdapter implements ReleaseRadarPort {
             return latest.isBlank() ? java.util.Optional.empty() : java.util.Optional.of(latest);
         } catch (Exception e) {
             // One unreachable artifact must not cost the digest its other radar lines.
-            log.warn("release-radar lookup failed for {}: {}", coordinate.key(), e.getMessage());
+            log.warn("release-radar lookup failed for {}: {}", coordinate.key(), e.getMessage(), e);
             return java.util.Optional.empty();
         }
     }

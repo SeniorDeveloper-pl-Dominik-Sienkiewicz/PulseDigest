@@ -74,6 +74,7 @@ Java sources are under `src/main/java/pl/seniordeveloper/pulsedigest/`.
 | A tracked file may name an ignored path (`docs/concepts/`, `.maister/`) but never link to it | `scripts/check-markdown-links.sh` |
 | A local `bootRun` uses the same Supabase database as GitHub Actions: it writes production data and sends real mail | none |
 | `preview` sends nothing because of bean wiring (`PreviewConfig` `@Primary` no-ops), not YAML values, which environment variables outrank; keep it that way | `PreviewProfileIT` |
+| Every new table in `public` enables row-level security with no policies, like `V6__enable_row_level_security.sql`: the tables are server-only and Supabase exposes `public` to clients | none |
 | Tests use an isolated Testcontainers Postgres, never the production Supabase | none |
 | `.env` is never committed; `.env.pass` holds only `pass://` references, never values | secret scan in CI |
 
