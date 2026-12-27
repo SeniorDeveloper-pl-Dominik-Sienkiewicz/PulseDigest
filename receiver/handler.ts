@@ -60,7 +60,7 @@ export function createFeedbackHandler(
       return page(status, message);
     };
     // The HMAC is the only authentication of this public endpoint, so it fails closed.
-    if (!signingSecret) {
+    if (!signingSecret.trim()) {
       return finish(
         503,
         "SIGNING_NOT_CONFIGURED",

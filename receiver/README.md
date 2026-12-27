@@ -63,7 +63,7 @@ logs never contain the signed link, URL, source, category, raw database error or
 | `DUPLICATE` | 200 | The first vote still stands; the reader sees the confirmation page. |
 | `INVALID_LINK` | 400 | A required link field is missing or the vote is unrecognized. |
 | `SIGNATURE_REJECTED` | 400 | The configured HMAC did not match; the same generic page is returned. |
-| `SIGNING_NOT_CONFIGURED` | 503 | `FEEDBACK_SIGNING_SECRET` is not set, so no vote can be verified or recorded. |
+| `SIGNING_NOT_CONFIGURED` | 503 | `FEEDBACK_SIGNING_SECRET` is not set or blank, so no vote can be verified or recorded. |
 | `INSERT_FAILED` | 500 | The insert failed or threw, including a timeout, without exposing database details. |
 
 Use the deployed function's Logs view to examine counts by `outcome`, failures, and individual

@@ -145,6 +145,14 @@ Deno.test("a missing signing secret refuses every vote without a write", async (
   }
 });
 
+Deno.test("a blank signing secret counts as missing, as it does for the digest", async () => {
+  const { handler, rows, events } = fixture("   ");
+  const response = await handler(signedRequest());
+  assertEquals(response.status, 503);
+  assertEquals(rows.length, 0);
+  assertOutcome(events, 503, "SIGNING_NOT_CONFIGURED");
+});
+
 Deno.test("an unsigned link is rejected without a write", async () => {
   const { handler, rows, events } = fixture();
   const response = await handler(signedRequest("up", ""));
