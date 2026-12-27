@@ -35,6 +35,8 @@ Gradle 9 (Kotlin DSL), virtual threads, `JdbcClient` with `JSONB` payloads and F
 `./gradlew pitest` (mutation testing) is informational and run on purpose, never a gate. For `receiver/` and
 `watchdog/` (Deno Edge Functions) the commands are in the `receiver` job of `.github/workflows/digest.yml`.
 
+To start the app offline and check the rendered pages, follow [run-app](.claude/skills/run-app/SKILL.md).
+
 Run modes without a full run ([details](docs/running-locally.md#on-demand-commands)):
 
 ```bash
@@ -109,3 +111,7 @@ actionlint
 
 It does not cover the Edge Functions (`receiver` job), the secret scan, SonarCloud or the other workflow jobs. Without
 the rendered snapshot the mobile rendering test is skipped, not failed.
+
+For a change to rendering, the archive, a migration, wiring or dependencies, also follow
+[run-app](.claude/skills/run-app/SKILL.md). Commit locally and report that the work is ready; push only when the
+owner asks to finish.

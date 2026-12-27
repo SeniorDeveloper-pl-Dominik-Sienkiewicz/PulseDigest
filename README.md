@@ -33,7 +33,8 @@ java -jar build/libs/app.jar --dry-run --spring.profiles.active=dry-run
 
 No API keys, no database, no mail: it renders the same committed edition the golden-file test checks,
 through the real builder chain, and writes `build/digest.html` for you to open. Cloning this
-repository otherwise ends at "it compiles".
+repository otherwise ends at "it compiles". The [run-app skill](.claude/skills/run-app/SKILL.md) adds the archive
+rebuild on a throwaway database.
 
 ### …or on today's real news, with one key
 

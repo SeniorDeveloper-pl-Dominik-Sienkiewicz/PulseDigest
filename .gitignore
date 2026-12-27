@@ -32,7 +32,8 @@ replay_pid*
 /build/
 .worktrees/
 /CLAUDE.local.md
-/.claude/
+/.claude/*
+!/.claude/skills/
 # /docs/ jest katalogiem publikowanym, nie brudnopisem: README jest routerem, który do
 # niego linkuje. Wcześniej stało tu `/docs/*` z jedynym wyjątkiem `!/docs/adr/`, przez co
 # każdy nowy dokument był cicho pomijany przez `git add` — tak właśnie cztery pliki
