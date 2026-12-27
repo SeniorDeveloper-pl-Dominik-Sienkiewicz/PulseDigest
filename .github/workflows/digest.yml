@@ -342,6 +342,8 @@ jobs:
           ./gradlew bootJar --no-daemon
           java -jar build/libs/app.jar --publish-archive
         env:
+          # The same log format as the digest run, whose stack traces carry no exception messages.
+          SPRING_PROFILES_ACTIVE: ci
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPABASE_DB_USERNAME: ${{ secrets.SUPABASE_DB_USERNAME }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

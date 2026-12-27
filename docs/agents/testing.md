@@ -82,6 +82,7 @@ They run in CI and locally.
   test checks them.
 - `DigestWorkflowTest`: the `Run digest` step keeps `shell: bash`, otherwise `tee` hides the application's exit code;
   the archive is deployed in a job after the upload, with one retry.
+- `CiLogRedactionTest`: a stack trace in the public CI log carries no exception messages.
 - `./scripts/check-markdown-links.sh`: relative links in tracked Markdown resolve against tracked files.
 - `./scripts/check-merge-subjects.sh`: see [Commits and merges](../../CONTEXT.md#commits-and-merges).
 - `git ls-files -z '*.sh' | xargs -0 -r shellcheck`: the scripts are gates themselves. Fix findings; suppress only with

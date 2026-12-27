@@ -131,6 +131,14 @@ and receiver tests together protect the signature agreement.
   scheduled HTTPS Supabase origin. Its `pg_net` queue can transiently contain the scheduling token;
   restrict access to trusted database roles. See [watchdog setup](../watchdog/README.md).
 
+## The run log
+
+The repository is public, so the Actions log is public as well. Both jobs that run the application
+activate the `ci` profile, whose stack traces print exception types and frames but no messages
+(`MessageFreeStackTracePrinter`): a nested database or HTTP exception can quote a rejected row or a
+response body. The message a log statement prints itself is not filtered, so it must not carry such
+data. `CiLogRedactionTest` renders an event with the real `application-ci.yaml`.
+
 ## Delivery and spend
 
 - **One edition per day, enforced in Postgres** (F16). The claim is a conditional insert on the

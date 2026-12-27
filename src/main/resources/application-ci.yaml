@@ -14,6 +14,11 @@ logging:
   structured:
     format:
       console: ecs
+    # The repository is public, so this log is too: a nested message can quote a database row or a
+    # provider's response. The stack keeps the types and frames of every cause, without messages.
+    json:
+      stacktrace:
+        printer: pl.seniordeveloper.pulsedigest.shared.infrastructure.logging.MessageFreeStackTracePrinter
   include-application-name: true
 
 spring:
