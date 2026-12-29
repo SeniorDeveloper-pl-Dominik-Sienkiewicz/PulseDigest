@@ -145,7 +145,7 @@ every declared key changes the rendered output.
 ## Feedback loop (👍/👎/zapisz)
 
 The reader can mute topics without the app ever serving HTTP (it stays a headless batch —
-see [ADR-0006](adr/0006-virtual-threads-over-reactive.md)). The loop is **Supabase-mediated**:
+see [ADR-0006](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0006-virtual-threads-over-reactive.md)). The loop is **Supabase-mediated**:
 
 1. **Every rendered item** — Must-know, Deals & Tools, Top picks and Signals — carries 👍/👎/„zapisz" links pointing at an **external receiver** you deploy (e.g. a Supabase Edge Function), set via `FEEDBACK_RECEIVER_URL`. When blank, no links are rendered. **The receiver must uppercase the vote**: links carry `vote=up`/`vote=down`/`vote=save`, the `feedback` table accepts only `CHECK (vote IN ('UP','DOWN','SAVE'))`, and both reading queries match the uppercase form — so a receiver that passes the value through leaves every vote either rejected or uncounted. That obligation is the loop's one contract living outside this repository, and `FeedbackVoteContractIT` pins all three sides of it against a real Postgres, starting from the link the mail actually renders. Thumbs used to appear on the ≤5 Must-know items only, so the loop never heard about the mid-tier it is supposed to learn to rank.
 

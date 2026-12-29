@@ -36,17 +36,7 @@ through the real builder chain, and writes `build/digest.html` for you to open. 
 repository otherwise ends at "it compiles". The [run-app skill](.claude/skills/run-app/SKILL.md) adds the archive
 rebuild on a throwaway database.
 
-### …or on today's real news, with one key
-
-```bash
-OPENAI_API_KEY=sk-... java -jar build/libs/app.jar --spring.profiles.active=preview
-```
-
-The whole production pipeline on today's sources — twelve of the seventeen need no credential —
-with a real synthesis, and then the edition written to `build/digest.html` instead of to an inbox and
-a database. No Resend account, no Supabase project: the mail and persistence adapters are replaced by
-no-ops selected by the profile, so a preview cannot send or store anything whatever is in your
-environment. History-backed sections are absent, exactly as they are on a first real run.
+For a live preview that writes HTML without sending or storing a report, see [local run modes](docs/running-locally.md).
 
 ## 🧠 The Vision: Signal over Noise
 In the era of AI-driven information overload, this tool is my personal solution to maintain situational awareness without manual scrolling. Every collected item gets a 1–10 score and a category; only what clears the threshold reaches the digest, and a topic surfacing in unrelated sources within the same run is flagged as a trend. It's not just a scraper — most of what it collects never reaches the inbox.
@@ -245,7 +235,7 @@ the workflows today. The logos only identify the services.
 | Service | Used for | Interface | Status |
 |---|---|---|---|
 | <img src="https://cdn.simpleicons.org/githubactions" alt="GitHub Actions" height="16"> GitHub Actions | The digest on Mondays and Thursdays at 04:00 UTC, the archive after it, the watchdog daily at 10:00 UTC, and CI on pull requests and pushes to `main` | Workflows in [`.github/workflows/`](.github/workflows/) | On |
-| OpenAI | Synthesis (`gpt-4o`, fallback `gpt-4o-mini`); pre-scoring, self-critique and the weekly reader profile (`gpt-4o-mini`); embeddings for semantic clustering (`text-embedding-3-small`); `--discover-sources` on demand | REST `/v1/chat/completions` and `/v1/embeddings`, hand-rolled client ([ADR-0004](docs/adr/0004-hand-rolled-openai-client.md)) | On; self-critique and clustering log only (`enforcing: false`) |
+| OpenAI | Synthesis (`gpt-4o`, fallback `gpt-4o-mini`); pre-scoring, self-critique and the weekly reader profile (`gpt-4o-mini`); embeddings for semantic clustering (`text-embedding-3-small`); `--discover-sources` on demand | REST `/v1/chat/completions` and `/v1/embeddings`, hand-rolled client ([ADR-0004](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0004-hand-rolled-openai-client.md)) | On; self-critique and clustering log only (`enforcing: false`) |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase | Postgres for `reports`, `edition_inputs`, `feedback`, `reader_profile` and `edition_deliveries` | JDBC (`JdbcClient`, HikariCP); Flyway migrations in the `digest` job | On; replaced by no-ops under the `preview` profile, untouched by `--dry-run` |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Edge Functions | The feedback receiver: records 👍/👎/zapisz clicks in `feedback` | HTTPS GET signed with HMAC ([`receiver/`](receiver/README.md)) | Deployed separately; no vote links while `FEEDBACK_RECEIVER_URL` is blank |
 | <img src="https://cdn.simpleicons.org/supabase" alt="Supabase" height="16"> Supabase Cron / Edge Functions | Independent check for a recent edition | Authenticated scheduled HTTPS POST, Supabase read, Resend alert ([`watchdog/`](watchdog/README.md)) | Code and owner setup available; requires separate deployment and schedule |
@@ -287,12 +277,12 @@ the workflows today. The logos only identify the services.
 - **The decisions, with the mistakes left in** → **[docs/the-build.md](docs/the-build.md)** — why
   a batch and not a service, why `Result<T,E>`, why the model never decides what is important, what
   the feedback loop taught, what was deleted, and what is still wrong.
-- **The public archive** → **[docs/archive.md](docs/archive.md)** — every edition republished as a
+- **The public archive** → **[docs/archive.md](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/archive.md)** — every edition republished as a
   static site with an Atom feed and client-side search, and the three layers of checking that keep
   the reader out of it.
-- **What it costs** → **[docs/costs.md](docs/costs.md)** — 104 editions a year, one paid
+- **What it costs** → **[docs/costs.md](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/costs.md)** — 104 editions a year, one paid
   dependency, which free tiers it leans on and what happens at their limits.
-- **Running your own** → **[docs/forking.md](docs/forking.md)** — what to change to point this at
+- **Running your own** → **[docs/forking.md](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/forking.md)** — what to change to point this at
   your own interests, sources, prompt and inbox, and the one thing that needs code.
 - **Security** → **[docs/security.md](docs/security.md)** — the trust boundary, what each
   credential can do, the prompt-injection defences that exist, and what is deliberately not
@@ -312,52 +302,11 @@ Three tiers, because what you need depends on how far you want to go:
 | `--spring.profiles.active=preview` | an OpenAI API key |
 | run the real thing | the above, plus a Resend account and a Supabase project (both free tiers) |
 
-- OpenAI API key — GPT-4o for synthesis, GPT-4o-mini for pre-scoring and the reader-model
-  distillation. The only paid credential; see [docs/costs.md](docs/costs.md) for what a month costs.
-- Resend account + API key — the delivery channel. Only needed to actually mail someone.
-- Supabase project (free tier) — Postgres for report history, feedback and the published record.
-- *(Optional)* Product Hunt developer token, YouTube Data API key, Tavily API key (`TAVILY_API_KEY`),
-  Gemini API key (`GEMINI_API_KEY`), Firecrawl (`FIRECRAWL_BASE_URL` / `FIRECRAWL_API_KEY`) — without
-  them those adapters degrade gracefully (empty list or plain HTTP+Jsoup fallback, pipeline continues).
-- *(Optional)* GitHub token (`GITHUB_API_TOKEN`) — lifts the shared api.github.com limit from 60 requests
-  an hour per IP. In GitHub Actions it comes from the automatic `GITHUB_TOKEN`; nothing to create.
-- *(Optional)* Twitter/X API v2 bearer token — **not required**: X is kept in the code and switched
-  off in `report.sources.disabled` (K7). Set it only if you turn the source back on.
-- The feedback receiver is a separate deploy — its source is in [`receiver/`](receiver/README.md),
-  and the digest simply renders no 👍/👎 links when `FEEDBACK_RECEIVER_URL` is blank.
-  The `Feedback health` run log reports the number of UP/DOWN rows in the configured feedback
-  lookback (`status=READ`, `voteCount`, `lookbackDays`), including votes without a source label.
-  A zero count is a successful read with no votes, even if saved items exist. `status=NO_DATA`
-  indicates disabled feedback or preview mode, and `status=ERROR` indicates a failed database read;
-  neither carries a vote count. CI logs correlate these events by `jobId`. The event contains no URLs
-  or source labels, and is emitted when the pipeline reaches source-vote aggregation. A failed read
-  stops the edition with a generic error in the job result and failure alert. A zero count alone cannot
-  identify a receiver outage. The receiver separately emits structured request outcomes without
-  exposing link payloads, and its handler tests run in the `Edge Functions` CI job.
-- The independent watchdog checks the latest stored edition from Supabase Cron daily at 10:00 UTC
-  and alerts when it is older than 108h or unreadable. The [owner setup](watchdog/README.md) is
-  required before the source provides live monitoring.
-
+See the [configuration reference](docs/configuration.md) for source credentials and the [receiver](receiver/README.md) and [watchdog](watchdog/README.md) guides for their separate deployment requirements.
 
 ## Build commands
 
-The Java architecture gate permits only Jackson schema annotations as Jackson dependencies in the production domain and
-requires all seven CLI use-case entry points to return `Result`
-([ADR-0003](docs/adr/0003-jsonb-payload-with-domain-records.md), [ADR-0007](docs/adr/0007-result-type-over-exceptions.md)).
-The Edge Functions have their own Deno checks, described in the receiver and watchdog guides.
-Both functions import the same pinned Supabase client through Deno's native `npm:` support.
-CI verifies the published package archives against `deno.lock` without relying on CDN transformations.
-
-```bash
-./gradlew clean build      # full build
-./gradlew check            # Checkstyle + tests + ArchUnit + JaCoCo coverage gate
-./gradlew compileJava      # compile only
-./gradlew bootJar          # production JAR → build/libs/
-./gradlew test             # unit + integration tests
-./gradlew sonar            # SonarCloud analysis (needs SONAR_TOKEN; run after test + jacocoTestReport)
-./run.sh                   # run locally (.env, or Proton Pass without it)
-```
-
+Use the dry-run commands above for a quick local check. The [local guide](docs/running-locally.md) lists Gradle tasks and operating modes.
 
 ## License
 

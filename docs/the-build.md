@@ -33,7 +33,7 @@ signature entirely, so the caller cannot see it at all.
 
 The use cases return `Result<T, E extends DomainError>`, a sealed type, and the compiler enforces
 exhaustiveness. Adding a failure case breaks every `switch` that has not handled it — which is the
-point. ([ADR-0007](adr/0007-result-type-over-exceptions.md).)
+point. ([ADR-0007](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0007-result-type-over-exceptions.md).)
 
 Genuinely exceptional things still throw. A socket dying is not a domain outcome.
 

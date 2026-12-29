@@ -30,7 +30,7 @@
 - **Gradle 9** (Kotlin DSL)
 - **Project Loom** — Virtual Threads for all I/O
 
-Architecture follows [Hexagonal (Ports & Adapters)](adr/0002-hexagonal-architecture.md).
+Architecture follows [Hexagonal (Ports & Adapters)](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0002-hexagonal-architecture.md).
 One bounded context: `market_intel` (fetching + scoring + persistence + delivery). The
 domain depends only on its own ports; Spring adapters in `infrastructure` implement them
 and the dependency arrow points inward only (`infrastructure → application → domain`).

@@ -209,7 +209,7 @@ nothing to distil and the model stays absent.**
 
 ## Design decisions
 
-- [ADR-0002](adr/0002-hexagonal-architecture.md) — Hexagonal Architecture
-- [ADR-0006](adr/0006-virtual-threads-over-reactive.md) — Virtual Threads over WebFlux
-- [ADR-0007](adr/0007-result-type-over-exceptions.md) — `Result<T,E>` over exceptions
+- [ADR-0002](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0002-hexagonal-architecture.md) — Hexagonal Architecture
+- [ADR-0006](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0006-virtual-threads-over-reactive.md) — Virtual Threads over WebFlux
+- [ADR-0007](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0007-result-type-over-exceptions.md) — `Result<T,E>` over exceptions
 - [all ADRs](adr/)
