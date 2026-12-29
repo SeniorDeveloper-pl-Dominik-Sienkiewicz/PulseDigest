@@ -306,7 +306,7 @@ See the [configuration reference](docs/configuration.md) for source credentials 
 
 ## Build commands
 
-Use the dry-run commands above for a quick local check. The [local guide](docs/running-locally.md) lists Gradle tasks and operating modes.
+Use the dry-run commands above for a quick local check. The [local guide](docs/running-locally.md) covers the operating modes, and [CONTEXT.md](CONTEXT.md#commands) lists the Gradle tasks.
 
 ## License
 

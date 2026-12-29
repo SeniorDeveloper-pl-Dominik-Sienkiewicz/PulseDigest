@@ -18,7 +18,7 @@ mails a Polish digest. It persists reports in Supabase (Postgres) and runs on a 
 
 Java 27 through the Gradle toolchain (no vendor pinned, Oracle JDK in CI, no `--enable-preview`), Spring Boot 4.2,
 Gradle 9 (Kotlin DSL), virtual threads, `JdbcClient` with `JSONB` payloads and Flyway migrations. Exact versions are in
-`build.gradle.kts`; the longer list is in [Tech stack](docs/running-locally.md#tech-stack).
+`build.gradle.kts`; a short overview is in [Tech stack](docs/running-locally.md#tech-stack).
 
 ## Commands
 

@@ -19,7 +19,8 @@ A significant change is:
 |---|---|
 | Lead paragraph, badges (a new key dependency), Architecture diagrams, Integrations, Prerequisites, Build commands | [README.md](../../README.md) |
 | "How it works" diagram and steps | [README.md](../../README.md#how-it-works), [how-it-works.md](../how-it-works.md) |
-| Tech stack, `.env` keys, GitHub Actions secrets and variables | [running-locally.md](../running-locally.md) |
+| Tech stack, setup steps, GitHub Actions secrets and variables | [running-locally.md](../running-locally.md) |
+| `.env` keys | [.env.example](../../.env.example) |
 | Configuration table | [configuration.md](../configuration.md) |
 | Email anatomy, when the format changes | [digest-email.md](../digest-email.md) |
 
