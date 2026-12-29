@@ -15,8 +15,8 @@ digest signs with. Never pass the real value in the command line or commit it.
 
 ## Why it is not in the batch
 
-PulseDigest is a single-shot process that exits ([ADR-0002](../docs/adr/0002-hexagonal-architecture.md),
-[ADR-0006](../docs/adr/0006-virtual-threads-over-reactive.md)): fetch, synthesise, send, done. A 👍
+PulseDigest is a single-shot process that exits ([ADR-0002](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0002-hexagonal-architecture.md),
+[ADR-0006](https://github.com/SeniorDeveloper-pl-Dominik-Sienkiewicz/PulseDigest/blob/52c8bcb9f6ccfce754c6e643f3f62475b731e4d5/docs/adr/0006-virtual-threads-over-reactive.md)): fetch, synthesise, send, done. A 👍
 arrives hours later, from whatever client the reader opened the mail in. Nothing in the batch is
 listening, and making it listen would mean a web server running all week to serve a few clicks — the
 project's largest architectural change in exchange for its smallest feature. So the batch writes the
