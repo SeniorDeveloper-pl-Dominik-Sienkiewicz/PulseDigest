@@ -119,7 +119,8 @@ class LabAnnouncementsAdapterIT {
 
     @Test
     void openAiDevStrategyParsesCardsInlineWithYearlessDate() throws Exception {
-        String recentShortDate = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH));
+        DateTimeFormatter shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
         String listing = ("<html><body>"
                 + "<a href=\"/blog/fresh-openai-post\">"
                 + "<div class=\"text-sm text-secondary\">%s</div>"
@@ -127,10 +128,10 @@ class LabAnnouncementsAdapterIT {
                 + "<p class=\"line-clamp-3\">OpenAI description.</p>"
                 + "</a>"
                 + "<a href=\"/blog/stale-openai-post\">"
-                + "<div class=\"text-sm text-secondary\">Jan 1</div>"
+                + "<div class=\"text-sm text-secondary\">%s</div>"
                 + "<div class=\"text-xl\"><div class=\"line-clamp-2\">Stale OpenAI post</div></div>"
                 + "<p class=\"line-clamp-3\">Old.</p>"
-                + "</a></body></html>").formatted(recentShortDate);
+                + "</a></body></html>").formatted(today.format(shortDate), today.minusDays(30).format(shortDate));
         wireMock.stubFor(get(urlPathEqualTo("/blog")).willReturn(html(listing)));
 
         LabAnnouncementsAdapter adapter = adapterWith(
